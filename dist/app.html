@@ -279,7 +279,7 @@ body.viewer td.num{cursor:default}
 <script>
 {
 const FORMAT_VERSION = 2;
-const APP_VERSION = '0.2.1';
+const APP_VERSION = '0.2.2';
 const EXT = '.spoton';
 const DEFAULT_ACTIONS = ['Pick Up','Fade Out','Fade Up','Fade Down','Fade in Place','Bump Up','Bump Out','Swap to','Slide to','Stay with','Iris In','Iris Out','Iris/Fade Up','Iris/Fade Dn','Iris/Fade Out','Iris/Bump Dn','Iris to Include','Iris to Both','Up & Out','Dump & Restore','Crossfade Up','Crossfade Dn','Bump Color','Roll Color','Change Color','Ballyhoo','Dip','Bump Dn','Dip Out and Up'];
 const DEFAULT_SIZES = [['Head','Face only'],['H&S','Head & shoulders'],['HB','Half body, bottom of spot at waist'],['3/4','Bottom of spot at knees'],['FB','Full body, include feet'],['Both','Include both performers']].map(([code,desc])=>({code,desc}));
@@ -601,6 +601,26 @@ function addCueAtEnd(focusSel){
   const tr = main.querySelector(`tr.cue[data-c="${q.id}"]`); tr?.scrollIntoView({block:'nearest'});
   tr?.querySelector(focusSel || '[data-q=lq]')?.focus();
 }
+/* arrow keys move around the cue sheet like a spreadsheet */
+const navInputs = tr => [...tr.querySelectorAll('input:not([type=checkbox])')];
+function gridNav(e, t){
+  const tr = t.closest?.('tr.cue'); if (!tr || !t.matches('input:not([type=checkbox])')) return false;
+  const k = e.key, len = (t.value||'').length, a = t.selectionStart, b = t.selectionEnd;
+  if ((k==='ArrowUp' || k==='ArrowDown') && t.list && t.dataset.typed) return false;          // let the suggestion list use up/down while typing
+  if (k==='ArrowLeft' && !(a===0 && b===0) && !(a===0 && b===len)) return false;             // move the caret first, then leave the field
+  if (k==='ArrowRight' && !(a===len && b===len) && !(a===0 && b===len)) return false;
+  const rowsOf = () => [...main.querySelectorAll('tr.cue')], ri = rowsOf().indexOf(tr);
+  let find;
+  if (k==='ArrowLeft' || k==='ArrowRight'){ const fi = navInputs(tr).indexOf(t) + (k==='ArrowLeft' ? -1 : 1); find = () => { const r = rowsOf()[ri]; return r && fi >= 0 ? navInputs(r)[fi] : null; }; }
+  else { const sel = t.dataset.f ? `td.cell[data-s="${t.closest('td.cell').dataset.s}"] [data-f="${t.dataset.f}"]` : `[data-q="${t.dataset.q}"]`;
+    const ti = ri + (k==='ArrowUp' ? -1 : 1); find = () => ti >= 0 ? rowsOf()[ti]?.querySelector(sel) : null; }
+  if (!find()) return false;
+  e.preventDefault(); t.dispatchEvent(new Event('change',{bubbles:true}));
+  const target = find(); if (!target) return true;
+  target.focus(); target.select?.(); target.scrollIntoView({block:'nearest', inline:'nearest'}); return true;
+}
+document.addEventListener('input', e=>{ if (e.target.list) e.target.dataset.typed = '1'; });
+document.addEventListener('focusout', e=>{ if (e.target.dataset) delete e.target.dataset.typed; });
 function refreshDerived(){
   const D = derive(), SN = spotNums();
   document.querySelectorAll('#main tr.cue').forEach(tr=>{
@@ -1221,6 +1241,7 @@ main.addEventListener('change', e=>{
 });
 main.addEventListener('keydown', e=>{
   const t = e.target;
+  if (/^Arrow(Up|Down|Left|Right)$/.test(e.key) && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && gridNav(e, t)) return;
   if (e.key==='Enter' && t.matches('input:not([type=checkbox])') && (t.dataset.f || t.dataset.q==='lq' || t.dataset.q==='label') && t.closest('tr.cue')){
     e.preventDefault();
     const sel = t.dataset.f ? `td.cell[data-s="${t.closest('td.cell').dataset.s}"] [data-f="${t.dataset.f}"]` : `[data-q="${t.dataset.q}"]`;
