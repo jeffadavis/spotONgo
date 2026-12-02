@@ -155,6 +155,11 @@ table.list{border-collapse:collapse;width:100%;background:var(--panel);border:1p
 .brand .bn b{color:var(--acc);font-weight:800}
 .brand .bn i{font-style:italic;font-weight:600;margin-left:.5px}
 footer.st .credit{opacity:.85}
+/* add-cue bubble under the last row */
+.addend{position:sticky;left:0;width:194px;display:flex;justify-content:center;padding:10px 0 24px}
+.addq{width:38px;height:38px;min-height:0;padding:0;border-radius:50%;border:1.5px dashed var(--acc);background:var(--panel);color:var(--acc);font-size:24px;line-height:1;display:grid;place-items:center;cursor:pointer;opacity:.75}
+.addq:hover,.addq:focus-visible{opacity:1;background:var(--accSoft);border-style:solid}
+body.viewer .addend{display:none}
 /* viewer mode: read-only sheet for the spot caller */
 body.viewer #bNew,body.viewer #bSave,body.viewer #bSaveAs,body.viewer #bUndo,body.viewer #bRedo,body.viewer #tabs,body.viewer aside.detail,body.viewer td.num .ins,body.viewer [data-act=add],body.viewer [data-act=livePull]{display:none!important}
 body.viewer .cueview{grid-template-columns:minmax(0,1fr)}
@@ -274,7 +279,7 @@ body.viewer td.num{cursor:default}
 <script>
 {
 const FORMAT_VERSION = 2;
-const APP_VERSION = '0.2.0';
+const APP_VERSION = '0.2.1';
 const EXT = '.spoton';
 const DEFAULT_ACTIONS = ['Pick Up','Fade Out','Fade Up','Fade Down','Fade in Place','Bump Up','Bump Out','Swap to','Slide to','Stay with','Iris In','Iris Out','Iris/Fade Up','Iris/Fade Dn','Iris/Fade Out','Iris/Bump Dn','Iris to Include','Iris to Both','Up & Out','Dump & Restore','Crossfade Up','Crossfade Dn','Bump Color','Roll Color','Change Color','Ballyhoo','Dip','Bump Dn','Dip Out and Up'];
 const DEFAULT_SIZES = [['Head','Face only'],['H&S','Head & shoulders'],['HB','Half body, bottom of spot at waist'],['3/4','Bottom of spot at knees'],['FB','Full body, include feet'],['Both','Include both performers']].map(([code,desc])=>({code,desc}));
@@ -432,7 +437,9 @@ function renderTop(){
 function setBanner(html){ const b=$('#banner'); b.innerHTML = html||''; b.hidden = !html; }
 
 /* ---------- render ---------- */
-function render(){
+let rendering = false;
+function render(){ if (rendering) return; rendering = true; try { renderNow(); } finally { rendering = false; } }   // a blur during re-render must not re-enter
+function renderNow(){
   renderTop(); liveShare(); if (VIEWER) view = 'cues';
   const m = $('#main'), keep = m.querySelector('.gridwrap')?.scrollTop, keepX = m.querySelector('.gridwrap')?.scrollLeft, keepV = m.querySelector('.view')?.scrollTop;
   if (view==='cues') m.innerHTML = cueView();
@@ -486,6 +493,7 @@ function cueView(){
     <div class="gridwrap"><table class="grid"><thead><tr><th class="num stk">#</th><th class="lq stk" style="text-align:center">LQ</th>
       ${vs.map(p=>`<th class="spoth"><div class="nm">${esc(p.name)} <span class="op">${esc(p.operator)}${p.location?' · '+esc(p.location):''}</span></div><div class="frames">${p.frames.map((f,i)=>f?`<span>${i+1} ${esc(f)}</span>`:'').join('')}</div></th>`).join('')}
     </tr></thead><tbody>${rows}</tbody></table>
+    <div class="addend"><button class="addq" data-act="addEnd" title="Add a cue at the end" aria-label="Add a cue at the end">+</button></div>
     ${vs.length?'':'<div class="empty">All spots are hidden. Turn one on above.</div>'}</div></div>
     ${detailPanel(sel)}</div>`;
 }
@@ -587,6 +595,12 @@ const GENERIC = new Set(['Action','Int','Time','Character','Color','Size','Locat
 function viewerClean(){ document.body.classList.toggle('viewer', VIEWER); const b = $('#bViewer'); if (b) b.textContent = VIEWER ? 'Exit viewer' : 'Viewer';
   if (!VIEWER) return; main.querySelectorAll('.grid input').forEach(i => { i.readOnly = true; if (GENERIC.has(i.placeholder)) i.placeholder = ''; });
   main.querySelectorAll('[draggable=true]').forEach(e => e.draggable = false); }
+function addCueAtEnd(focusSel){
+  const last = show.cues[show.cues.length-1], q = newCue(); q.scene = last?.scene || '';
+  mutate(()=>show.cues.push(q)); selCue = q.id; render();
+  const tr = main.querySelector(`tr.cue[data-c="${q.id}"]`); tr?.scrollIntoView({block:'nearest'});
+  tr?.querySelector(focusSel || '[data-q=lq]')?.focus();
+}
 function refreshDerived(){
   const D = derive(), SN = spotNums();
   document.querySelectorAll('#main tr.cue').forEach(tr=>{
@@ -1208,9 +1222,12 @@ main.addEventListener('change', e=>{
 main.addEventListener('keydown', e=>{
   const t = e.target;
   if (e.key==='Enter' && t.matches('input:not([type=checkbox])') && (t.dataset.f || t.dataset.q==='lq' || t.dataset.q==='label') && t.closest('tr.cue')){
-    e.preventDefault(); t.dispatchEvent(new Event('change',{bubbles:true}));
+    e.preventDefault();
     const sel = t.dataset.f ? `td.cell[data-s="${t.closest('td.cell').dataset.s}"] [data-f="${t.dataset.f}"]` : `[data-q="${t.dataset.q}"]`;
-    const rows = [...main.querySelectorAll('tr.cue')]; const i = rows.indexOf(t.closest('tr.cue')) + (e.shiftKey?-1:1);
+    const at = [...main.querySelectorAll('tr.cue')].indexOf(t.closest('tr.cue'));   // before the change event may re-render
+    t.dispatchEvent(new Event('change',{bubbles:true}));
+    const rows = [...main.querySelectorAll('tr.cue')]; const i = at + (e.shiftKey?-1:1);
+    if (!e.shiftKey && i >= rows.length && !readOnly && !VIEWER){ addCueAtEnd(sel); return; }   // Enter on the last row adds a new cue
     rows[i]?.querySelector(sel)?.focus();
   }
   if (t.id==='jump' && e.key==='Enter'){ const v = t.value.trim().toLowerCase(); const q = show.cues.find(q=>q.lq.toLowerCase()===v) || show.cues.find(q=>q.lq.toLowerCase().replace(/^in\s*/,'')===v);
@@ -1236,6 +1253,7 @@ main.addEventListener('click', async e=>{
   switch(act){
     case 'insBelow': { const ri = show.cues.findIndex(q=>q.id===b.closest('tr').dataset.c); const q = newCue(); q.scene = show.cues[ri]?.scene||'';
       mutate(()=>show.cues.splice(ri+1,0,q)); selCue=q.id; render(); main.querySelector(`tr.cue[data-c="${q.id}"] [data-q=lq]`)?.focus(); break; }
+    case 'addEnd': addCueAtEnd(); break;
     case 'add': case 'addBefore': { const ref = show.cues[qi]; const q = newCue(); q.scene = ref?.scene||''; mutate(()=>show.cues.splice(act==='add'?qi+1:Math.max(qi,0),0,q)); selCue=q.id; render(); main.querySelector(`tr.cue[data-c="${q.id}"] [data-q=lq]`)?.focus(); break; }
     case 'dup': { const q = JSON.parse(JSON.stringify(show.cues[qi])); q.id=uid(); mutate(()=>show.cues.splice(qi+1,0,q)); selCue=q.id; render(); break; }
     case 'up': if (qi>0) mutate(()=>{ const [q]=show.cues.splice(qi,1); show.cues.splice(qi-1,0,q); }); break;
