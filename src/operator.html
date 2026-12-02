@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="mobile-web-app-capable" content="yes">
+<title>spotONgo operator</title>
+<style>
+:root{--bg:#000;--card:#111317;--line:#262a31;--ink:#f2f4f7;--mute:#8a919c;--acc:#0a6cff;--go:#1f9d55;--sb:#ffb000;--red:#ff4d4d;
+  font-family:"Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%;overscroll-behavior:none}
+body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:44px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+header{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header .t{font-size:15px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw}
+header .sp{flex:1}
+.spots{display:flex;gap:6px;flex-wrap:wrap}
+.st{font-size:14px;padding:6px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line);white-space:nowrap}
+.st.ok{border-color:var(--go);color:#7ee2a8}.st.warn{border-color:var(--sb);color:#ffd27a}.st.bad{border-color:var(--red);color:#ff9a9a}
+main{flex:1;display:flex;flex-direction:column;gap:10px;padding:12px;min-height:0;overflow:auto}
+.strip{display:flex;align-items:baseline;gap:16px;padding:6px 4px;font-size:clamp(17px,2.4vw,24px);color:var(--mute)}
+.strip b{color:var(--ink)}.strip .pd{margin-left:auto}
+.strip.nowbar{border-top:1px solid var(--line);padding-top:10px}
+.strip.nowbar i{font-style:normal;font-size:.7em;letter-spacing:.14em;text-transform:uppercase;margin-right:6px}
+.strip.nowbar > span:first-child{color:var(--ink)}
+.strip .up{color:#7ee2a8}.strip .out{color:var(--mute)}
+.strip .th{margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .chr{font-size:clamp(44px,min(12vw,17vh),170px)}
+.card .loc{font-size:clamp(18px,min(3vw,4.5vh),36px)}
+.card{flex:1;display:flex;flex-direction:column;gap:clamp(6px,1.4vh,14px);background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;padding-bottom:16px}
+.card > :not(.band){padding:0 22px}
+.card.sb{border-color:var(--sb);box-shadow:inset 0 0 0 3px var(--sb)}
+.band{display:flex;align-items:center;gap:12px;padding:10px 22px;font-size:clamp(15px,2.2vw,22px);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);border-bottom:1px solid var(--line)}
+.band.cc{background:#7c3aed;color:#fff;border-color:#7c3aed}
+.band.cc strong{letter-spacing:.02em;text-transform:none;font-size:1.2em}
+.band .sw{width:1.1em;height:1.1em;border:2px solid #fff;margin:0}
+.band .tag{margin-left:auto;background:var(--sb);color:#000;padding:3px 12px;border-radius:6px;letter-spacing:.12em;animation:pulse 1.2s ease-in-out infinite}
+.band .gap{margin-left:auto;letter-spacing:.04em;text-transform:none}
+.head{display:flex;align-items:center;gap:clamp(14px,3vw,36px);flex-wrap:wrap;margin-top:6px}
+.head .n{font-size:clamp(40px,min(8vw,12vh),110px);font-weight:600;line-height:1}
+.head .act{display:flex;align-items:center;gap:12px;font-size:clamp(28px,min(5.5vw,8vh),72px);font-weight:600}
+.head .act svg{width:1em;height:1em}
+.specs{display:flex;gap:clamp(18px,4vw,48px);flex-wrap:wrap}
+.specs i{display:block;font-style:normal;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.specs b{display:flex;align-items:center;gap:10px;font-size:clamp(26px,min(5vw,7.5vh),64px);font-weight:600;line-height:1.1}
+.specs b .sw{width:.9em;height:.9em;margin:0}
+.specs .trk b{color:var(--mute);font-style:italic;font-weight:500}
+.done{font-size:clamp(26px,4vw,40px);color:var(--mute);margin-top:20px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 18px;min-width:0;overflow:hidden;position:relative}
+.lbl{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-bottom:6px;display:flex;gap:10px;align-items:center}
+.live{grid-column:1/-1;display:flex;align-items:center;gap:18px;padding:10px 18px}
+.live .q{font-size:clamp(28px,5vw,48px);font-weight:600;line-height:1}
+.live .q small{font-size:.45em;color:var(--mute);font-weight:400;margin-left:8px}
+.live .pend{margin-left:auto;text-align:right;color:var(--mute);font-size:clamp(16px,2.4vw,22px)}
+.live .pend b{color:var(--ink)}
+.now{display:flex;flex-direction:column;gap:6px}
+.now.on{border-color:var(--go);box-shadow:inset 0 0 0 2px var(--go)}
+.state{font-size:clamp(22px,3.4vw,34px);font-weight:600}
+.state.on{color:#7ee2a8}.state.off{color:var(--mute)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:clamp(17px,2.4vw,24px);align-items:baseline}
+.kv dt{color:var(--mute);font-size:.7em;letter-spacing:.08em;text-transform:uppercase}
+.kv dd{margin:0;overflow-wrap:anywhere}
+.next{display:flex;flex-direction:column;gap:8px}
+.next.sb{border-color:var(--sb);box-shadow:inset 0 0 0 3px var(--sb)}
+.next.sb .lbl b{background:var(--sb);color:#000;padding:2px 10px;border-radius:6px;letter-spacing:.12em;animation:pulse 1.2s ease-in-out infinite}
+.next.go{border-color:var(--go);box-shadow:inset 0 0 0 3px var(--go)}
+.next.go .lbl b{background:var(--go);color:#fff;padding:2px 10px;border-radius:6px;letter-spacing:.12em}
+@keyframes pulse{50%{opacity:.45}}
+.ccband{margin:-14px -18px 4px;padding:10px 18px;background:#7c3aed;color:#fff;font-size:clamp(16px,2.4vw,24px);letter-spacing:.08em;align-items:center}
+.ccband strong{letter-spacing:.02em;text-transform:none;font-size:1.15em}
+.ccband .sw{width:1.1em;height:1.1em;border:2px solid #fff;margin:0}
+.ccband b{margin-left:auto}
+.nq{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.nq .n{font-size:clamp(34px,6vw,64px);font-weight:600;line-height:1}
+.nq .lab{font-size:clamp(16px,2.2vw,22px);color:var(--mute)}
+.nq .in{margin-left:auto;font-size:clamp(16px,2.2vw,22px);color:var(--mute);white-space:nowrap}
+.act{display:flex;align-items:center;gap:12px;font-size:clamp(26px,4.4vw,46px);font-weight:600;line-height:1.1}
+.act svg{width:1em;height:1em;flex:none}
+.chr{font-size:clamp(40px,8vw,96px);font-weight:700;line-height:1;text-transform:uppercase;letter-spacing:.01em;overflow-wrap:anywhere}
+.chr.trk{color:var(--mute);font-style:italic;font-weight:500}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:4px}
+.grid4 div{background:#0a0b0d;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.grid4 i{display:block;font-style:normal;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.grid4 b{display:block;font-size:clamp(20px,3.4vw,36px);font-weight:600;overflow-wrap:anywhere;line-height:1.1}
+.grid4 .trk b{color:var(--mute);font-style:italic;font-weight:500}
+.loc{font-size:clamp(18px,2.8vw,28px)}
+.note{font-size:clamp(16px,2.2vw,22px);color:#ffd27a}
+.after{grid-column:1/-1;display:none}
+.after table{width:100%;border-collapse:collapse;font-size:clamp(15px,2vw,19px)}
+.after td{padding:6px 8px;border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0}
+.after td.q{font-weight:600;width:16%}
+.sw{display:inline-block;width:.9em;height:.9em;border-radius:3px;vertical-align:-.1em;margin-right:6px;border:1px solid #fff3}
+.left{display:flex;flex-direction:column;gap:12px;min-height:0}
+.left .panel{flex:none}
+.after2{flex:1;min-height:0;overflow:auto}
+.after2 .row{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:clamp(15px,2vw,19px);align-items:baseline}
+.after2 .row b{min-width:3.2em}
+.after2 .row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header .src{font-size:13px;color:var(--mute);white-space:nowrap}
+.openb{font-size:14px;padding:8px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);cursor:pointer;min-height:40px;display:inline-flex;align-items:center}
+footer{display:flex;gap:10px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);align-items:center}
+footer button{flex:1;font-size:18px}
+footer .man{flex:none;color:var(--sb);font-size:14px}
+.empty{display:grid;place-items:center;height:100%;color:var(--mute);font-size:20px;text-align:center;padding:20px}
+@media (max-width:760px), (orientation:portrait) and (max-width:900px){
+  .strip{flex-wrap:wrap}.strip .th{margin-left:0;white-space:normal}
+  .panel{overflow:visible}
+  .left .after2{max-height:none}
+  header .t{max-width:100%}
+  .next{order:2}.left{order:3}
+  .grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="t" id="title">Spot operator</div>
+  <div class="spots" id="spots"></div>
+  <div class="sp"></div>
+  <span class="src" id="src"></span>
+  <label class="openb"><input type="file" id="file" accept=".spoton,.json,.spotshow,application/json" hidden>Open show file</label>
+  <span class="st" id="st">Connecting…</span>
+</header>
+<main id="main"><div class="empty">Waiting for the cue sheet.<br><br>Either tap <b>Open show file</b> above, or open the show in Followspot Tracking on the computer running the bridge and press Follow Eos.</div></main>
+<footer>
+  <button id="prev" aria-label="Previous cue">◀ Back</button>
+  <span class="man" id="man" hidden>MANUAL</span>
+  <button id="sync" hidden>Follow Eos</button>
+  <button id="nextb" aria-label="Next cue">Next ▶</button>
+</footer>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ICON = {
+  up:'<path d="M9 2l7 9h-4v5H6v-5H2z" fill="#2ecc71"/>',
+  down:'<path d="M9 16L2 7h4V2h6v5h4z" fill="#ff5a5a"/>',
+  iris:'<circle cx="9" cy="9" r="6.5" fill="none" stroke="#c38bff" stroke-width="3"/>',
+  hold:'<path d="M6 1.5h6L16.5 6v6L12 16.5H6L1.5 12V6z" fill="#ff5a5a"/>',
+  move:'<path d="M1 9l5-5v3h6V4l5 5-5 5v-3H6v3z" fill="#4f8dff"/>',
+  color:'<circle cx="9" cy="9" r="7" fill="#ffb000"/><circle cx="9" cy="9" r="3" fill="#fff" opacity=".7"/>',
+  lvlup:'<path d="M9 2.5l6 7.5h-3.5v5.5h-5V10H3z" fill="none" stroke="#2ecc71" stroke-width="1.8" stroke-linejoin="round"/>',
+  lvldn:'<path d="M9 15.5L3 8h3.5V2.5h5V8H15z" fill="none" stroke="#ff5a5a" stroke-width="1.8" stroke-linejoin="round"/>',
+  other:'<circle cx="9" cy="9" r="4" fill="#9aa1ab"/>'};
+const icon = (c, bump) => c ? `<svg viewBox="0 0 ${bump?26:18} 18" style="width:${bump?1.45:1}em" aria-hidden="true">${ICON[c]||ICON.other}${bump?'<rect x="21" y="2" width="3.2" height="9.5" rx="1.2" fill="#f59e0b"/><circle cx="22.6" cy="15" r="1.9" fill="#f59e0b"/>':''}</svg>` : '';
+const bg = h => !h || !h.length ? '' : h.length === 1 ? h[0] : `linear-gradient(90deg,${h.join(',')})`;
+const ink = h => { if (!h || !h.length) return ''; const l = h.map(x => { const n = parseInt(x.slice(1), 16); return .2126*(n>>16&255)+.7152*(n>>8&255)+.0722*(n&255); }); return l.reduce((a,b)=>a+b,0)/l.length < 140 ? '#fff' : '#111'; };
+
+const S = { fileAt:0, show:null, spot: localStorage.getItem('op.spot') || '', active:null, pending:null, eos:false, ws:null, manual:null };
+const hashSpot = () => decodeURIComponent((location.hash.match(/spot=([^&]+)/)||[])[1]||'');
+if (hashSpot()) S.spot = hashSpot();
+try { const f = JSON.parse(localStorage.getItem('op.file')||'null'); if (f){ S.show = f; S.fileAt = f.at || 1; } } catch {}
+const num = v => parseFloat(String(v ?? '').replace(/^[^\d.]+/, ''));
+
+function findRow(ref){ if (!ref || !S.show) return -1; const cs = S.show.cues;
+  let i = cs.findIndex(q => q.eos ? (q.eos.list === ref.list && q.eos.num === ref.num) : (q.lq === ref.num || q.lq === ref.list + '/' + ref.num));
+  if (i >= 0) return i;
+  const n = num(ref.num); if (!isFinite(n)) return -1; let best = -1;           // cue not on the sheet: nearest row before it
+  cs.forEach((q, j) => { const m = num(q.eos ? q.eos.num : q.lq); if (isFinite(m) && m <= n) best = j; });
+  return best; }
+const curRow = () => S.manual != null ? S.manual : findRow(S.active);
+
+function spotList(){ const sp = S.show?.spots || []; if (!sp.find(p => p.id === S.spot) && !sp.find(p => p.name === S.spot)) S.spot = sp[0]?.id || '';
+  const cur = sp.find(p => p.id === S.spot || p.name === S.spot);
+  $('#spots').innerHTML = sp.map(p => `<button data-spot="${esc(p.id)}" aria-pressed="${p === cur}">${esc(p.name)}</button>`).join('');
+  return cur; }
+
+function status(){ const el = $('#st');
+  if (!S.ws || S.ws.readyState !== 1){ el.textContent = 'No bridge'; el.className = 'st bad'; }
+  else if (!S.eos){ el.textContent = 'Console offline'; el.className = 'st warn'; }
+  else { el.textContent = 'Live'; el.className = 'st ok'; }
+  $('#man').hidden = S.manual == null; $('#sync').hidden = S.manual == null || !S.eos; }
+
+function trackState(spId, upto){ // what this spot looks like after row `upto`
+  const cs = S.show.cues; let lit = false, ch = '', fr = '', frN = '', hex = [], sz = '', int = '';
+  for (let i = 0; i <= upto && i < cs.length; i++){ const c = cs[i].cells[spId] || {};
+    if (c.frame){ fr = c.frame; frN = c.frameName || c.frame; hex = c.hex || []; }
+    if (c.character) ch = c.character; if (c.size) sz = c.size; if (c.intensity) int = c.intensity;
+    lit = !!c.lit; if (!lit){ ch = ''; sz = ''; } }
+  return {lit, ch, fr, frN, hex, sz, int}; }
+
+function cell(label, val, tracked, extra=''){ return `<div class="${tracked ? 'trk' : ''}"><i>${label}</i><b ${extra}>${esc(val) || '—'}</b></div>`; }
+
+function render(){
+  status(); const sh = S.show; if (!sh){ return; }
+  $('#src').textContent = sh.source === 'computer' ? 'Sheet from computer' : sh.source ? 'Sheet: ' + sh.source : '';
+  $('#title').textContent = sh.title || 'Spot operator'; document.title = (sh.title ? sh.title + ' · ' : '') + 'spotONgo operator';
+  const sp = spotList(); if (!sp){ $('#main').innerHTML = '<div class="empty">This show has no spots yet.</div>'; return; }
+  const cs = sh.cues, ai = curRow(), pi = S.manual != null ? -1 : findRow(S.pending);
+  const aq = cs[ai], st = trackState(sp.id, ai);
+  let ni = -1; for (let i = ai + 1; i < cs.length; i++) if ((cs[i].cells[sp.id] || {}).action){ ni = i; break; }
+  let ai2 = -1; for (let i = ni + 1; ni >= 0 && i < cs.length; i++) if ((cs[i].cells[sp.id] || {}).action){ ai2 = i; break; }
+  const sw = h => h && h.length ? `<span class="sw" style="background:${bg(h)}"></span>` : '';
+
+  const strip = `<div class="strip"><span class="lv">EOS <b>Q ${esc(aq ? (aq.lq || aq.eos?.num || '') : (S.active?.num || '—'))}</b> ${esc(aq?.label || '')}</span>
+    <span class="pd">${S.pending && S.manual == null ? `Pending <b>Q ${esc(S.pending.num)}</b>` : ''}</span></div>`;
+
+  let next;
+  if (ni < 0) next = `<section class="card"><div class="band">Next</div><div class="done">No more cues for ${esc(sp.name)}</div></section>`;
+  else { const q = cs[ni], c = q.cells[sp.id], gap = ai < 0 ? ni + 1 : ni - ai, sb = ni === pi || (pi < 0 && gap === 1);
+    const ch = c.character || c.tc, fr = c.frameName || c.frame || c.tf, newColor = !!c.frame && c.frame !== st.fr;
+    const spec = (k, v, trk, pre = '') => v ? `<div class="${trk ? 'trk' : ''}"><i>${k}</i><b>${pre}${esc(v)}</b></div>` : '';
+    next = `<section class="card ${sb ? 'sb' : ''}">
+      <div class="band ${newColor ? 'cc' : ''}">${newColor ? `Change color to: ${sw(c.hex)}<strong>${esc(fr)}</strong>` : 'Next'}${sb ? '<b class="tag">STANDBY</b>' : `<span class="gap">${gap <= 1 ? 'next cue' : `in ${gap} cues`}</span>`}</div>
+      <div class="head"><span class="n">Q ${esc(q.lq)}</span><span class="act">${icon(c.cat, /^bump\b/i.test(c.action||''))}${esc(c.action)}</span></div>
+      <div class="chr ${c.character ? '' : 'trk'}">${esc(ch) || '&nbsp;'}</div>
+      <div class="specs">${newColor ? '' : spec('Color', fr, !c.frame, sw(c.hex))}${spec('Size', c.size || c.ts, !c.size)}${spec('Int', c.intensity)}${spec('Time', c.time)}</div>
+      ${c.location || c.note ? `<div class="loc">${esc(c.location)}${c.location && c.note ? ' · ' : ''}${c.note ? `<span class="note">${esc(c.note)}</span>` : ''}</div>` : ''}</section>`; }
+
+  const nowTxt = st.lit ? `<b class="up">UP</b> ${esc(st.ch)}${st.frN ? ' · ' + sw(st.hex) + esc(st.frN) : ''}${st.sz ? ' · ' + esc(st.sz) : ''}` : `<b class="out">OUT</b>`;
+  const aft = ai2 >= 0 ? (() => { const c = cs[ai2].cells[sp.id]; return `Then <b>Q ${esc(cs[ai2].lq)}</b> ${esc(c.action)}${c.character ? ' · ' + esc(c.character) : ''}`; })() : '';
+  const now = `<div class="strip nowbar"><span><i>Now</i> ${nowTxt}</span><span class="th">${aft}</span></div>`;
+
+  $('#main').innerHTML = strip + next + now;
+}
+
+/* ---------- read a .spoton show file directly (same rules as the app) ---------- */
+function actCat(a){ a=(a||'').toLowerCase().trim(); if(!a) return '';
+  if(/^(fade|crossfade) ?(up|down|dn)$|^bump ?(down|dn)$/.test(a)) return /up/.test(a) ? 'lvlup' : 'lvldn'; if(/colou?r/.test(a)) return 'color'; if(/^iris/.test(a)) return 'iris'; if(/stay/.test(a)) return 'hold';
+  if(/swap|slide/.test(a)) return 'move'; if(/out|dn|down|dip/.test(a)) return 'down'; if(/up|pick|place|plce/.test(a)) return 'up'; return 'other'; }
+const isOff = c => /^(fade out|bump out|iris\/fade out|up & out)$/i.test((c.action||'').trim()) || /^0\s*%?$/.test((c.intensity||'').trim());
+function snapFromFile(show, name){
+  if (!show || !Array.isArray(show.cues) || !Array.isArray(show.spots)) throw new Error('This is not a Followspot Tracking show file.');
+  const colors = Array.isArray(show.colors) ? show.colors : [];
+  show.spots.forEach(p => { if (!Array.isArray(p.frames)) p.frames = String(p.frames||'').split(',').map(x=>x.replace(/^\s*\d+\s*:\s*/,'').trim()); });
+  const entry = n => colors.find(c => String(c.name||'').toLowerCase() === String(n||'').trim().toLowerCase());
+  const isNums = v => /^\d+(\s*\+\s*\d+)*$/.test(v);
+  const colorName = (sp, v) => { v=(v||'').trim(); if(!isNums(v)) return v; const n = v.split('+').map(x=>sp.frames[+x-1]).filter(Boolean); return n.length ? `${v} (${n.join(' + ')})` : v; };
+  const gelHexes = (sp, v) => { v=(v||'').trim(); if(!v) return []; const n = isNums(v) ? v.split('+').map(x=>sp.frames[+x-1]).filter(Boolean) : [v]; return n.map(x=>entry(x)?.hex).filter(h=>/^#[0-9a-f]{6}$/i.test(h||'')); };
+  const D = {};
+  for (const sp of show.spots){ let ch='', sz='', fr='', lit=false;
+    for (const q of show.cues){ const c = (q.cells||{})[sp.id] || {}, prev = lit, off = isOff(c);
+      const d = {tc: prev?ch:'', ts: prev?sz:'', tf: fr, cat: actCat(c.action)};
+      if (c.frame && c.frame.trim()) fr = c.frame.trim();
+      if (c.character) ch = c.character; if (c.size) sz = c.size;
+      if (c.action && c.action.trim()) lit = !off; else if (off) lit = false;
+      d.lit = lit; d.ending = prev && !lit; if (!lit){ ch=''; sz=''; }
+      (D[q.id] ||= {})[sp.id] = d; } }
+  let n = 0; const F = ['action','intensity','character','frame','size','time','location','note'];
+  return { title: show.meta?.title || '', list: show.eos?.list || '1', at: Date.now(), source: name,
+    spots: show.spots.map(p=>({id:p.id, name:p.name, operator:p.operator||'', location:p.location||''})),
+    cues: show.cues.map(q=>{ const cells = q.cells||{}; const any = show.spots.some(p=>(cells[p.id]?.action||'').trim());
+      return { id:q.id, lq:q.lq||'', label:q.label||'', scene:q.scene||'', eos:q.eos||null, sn: any ? ++n : 0,
+      cells: Object.fromEntries(show.spots.map(p=>{ const c = cells[p.id]||{}, d = D[q.id][p.id], o = {};
+        for (const f of F) if (String(c[f]||'').trim()) o[f] = String(c[f]).trim();
+        const fr = o.frame || d.tf; if (fr){ o.frameName = colorName(p, fr); o.hex = gelHexes(p, fr); }
+        Object.assign(o, {cat:d.cat, tc:d.tc, ts:d.ts, tf:d.tf, lit:d.lit, ending:d.ending}); return [p.id, o]; })) }; }) };
+}
+async function openFile(f){
+  try { const snap = snapFromFile(JSON.parse(await f.text()), f.name.replace(/\.(spoton|spotshow)(\.json)?$|\.json$/i, ''));
+    S.show = snap; S.fileAt = Date.now(); try { localStorage.setItem('op.file', JSON.stringify(snap)); } catch {} render(); }
+  catch (e){ alert('Could not open that file. ' + e.message); }
+}
+
+/* ---------- connection to the bridge ---------- */
+function connect(){
+  let ws; try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + (location.host || 'localhost:8742')); } catch { setTimeout(connect, 3000); return; }
+  S.ws = ws; status();
+  ws.onopen = () => status();
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (m.type === 'status'){ S.eos = !!m.eos; status(); render(); return; }
+    if (m.type === 'show'){ if (S.fileAt && (m.data?.at||0) < S.fileAt) return; S.fileAt = 0; S.show = {...m.data, source:'computer'}; render(); return; }
+    if (m.type !== 'osc') return; const a = m.address; let r;
+    if ((r = /^\/eos\/out\/active\/cue\/([^/]+)\/([^/]+)$/.exec(a))){ S.active = {list:r[1], num:r[2]}; S.manual = null; render(); }
+    else if ((r = /^\/eos\/out\/pending\/cue\/([^/]+)\/([^/]+)$/.exec(a))){ S.pending = {list:r[1], num:r[2]}; render(); }
+    else if (/^\/eos\/out\/active\/cue$/.test(a) && !m.args?.length){ S.active = null; render(); } };
+  ws.onclose = () => { S.ws = null; S.eos = false; status(); setTimeout(connect, 2000); };
+  ws.onerror = () => {};
+}
+
+/* ---------- controls ---------- */
+$('#file').addEventListener('change', e => { const f = e.target.files[0]; if (f) openFile(f); e.target.value = ''; });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-spot]'); if (b){ S.spot = b.dataset.spot; localStorage.setItem('op.spot', S.spot); history.replaceState(null, '', '#spot=' + encodeURIComponent(S.spot)); render(); return; }
+  if (!S.show) return; const n = S.show.cues.length;
+  if (e.target.closest('#nextb')){ S.manual = Math.min(n - 1, curRow() + 1); render(); }
+  else if (e.target.closest('#prev')){ S.manual = Math.max(0, curRow() - 1); render(); }
+  else if (e.target.closest('#sync')){ S.manual = null; render(); }
+});
+// keep the screen awake where the browser allows it (needs https on iOS; otherwise set Auto-Lock to Never)
+async function wake(){ try { await navigator.wakeLock?.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); }); wake();
+render(); connect();
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+spotONgo  ·  Davis Entertainment, LLC  ·  based on the FileMaker solution by Cory Pattak
+
+What's in this folder
+  spotONgo.html .................... the app (also works on its own: just open it in Chrome or Edge)
+  Start spotONgo (Mac).command ..... double-click on a Mac to follow Eos live
+  Start spotONgo (Windows).bat ..... double-click on Windows to follow Eos live
+  eos-bridge.js .................... the helper the Start files run (leave it in this folder)
+
+One-time setup
+  1. Install Node.js (free, the "LTS" version) from https://nodejs.org
+  2. On the Eos console: Setup > System > Show Control > OSC
+       - OSC RX: on     - OSC TX: on
+       - OSC TCP Format: OSC 1.1 (SLIP)
+  3. Mac only, first time: macOS may block the Start file because it was downloaded.
+       Right-click (or Control-click) "Start spotONgo (Mac).command" and choose Open, then Open again.
+       On newer macOS, if there is no Open button: System Settings > Privacy & Security > "Open Anyway".
+
+Every time
+  1. Double-click the Start file. A small window opens (leave it open) and the app opens in your browser.
+  2. In the app, press Follow Eos. The first time, it asks for the console's IP address.
+     It remembers it after that. Click "Console ..." next to Follow Eos to change it.
+  3. To stop, close the helper window.
+
+Spot caller view
+  Click "Viewer" at the top of the app (or open http://localhost:8742/viewer).
+  It shows a read-only cue sheet that follows Eos, with no editing tools or notes panel,
+  and still feeds the operator iPads. Click "Exit viewer" to edit again.
+
+Operator iPads and phones
+  The helper window lists an address like http://192.168.1.20:8742/
+  Open it in Safari on any iPad or iPhone on the same network and pick a spot.
+
+Updates
+  spotONgo keeps itself up to date. When the computer is online, opening spotONgo.html or
+  double-clicking Start checks for a newer version and switches to it automatically.
+  Offline it simply runs the newest version it already has. Show files are never changed by an update.
+  To freeze a version (for example during tech), click "auto-update on" in the app's bottom bar.

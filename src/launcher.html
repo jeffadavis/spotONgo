@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>spotONgo</title>
+<style>html,body{margin:0;height:100%;background:#f4f4f2;font:16px "Gill Sans","Gill Sans MT",Calibri,sans-serif;color:#555;display:grid;place-items:center}</style>
+</head>
+<body>
+<div id="boot">Starting spotONgo…</div>
+<!--
+  spotONgo launcher. This file carries a complete copy of the app (below). Each time it opens,
+  it asks GitHub whether a newer version exists. If so it downloads it, keeps it in this browser,
+  and runs it. Offline, it runs the newest version it has, or the copy built into this file.
+-->
+<script id="builtin" type="text/plain">__APP_B64__</script>
+<script>
+(function(){
+  'use strict';
+  var BUILTIN = '__APP_VERSION__';
+  var CHECK = '__UPDATE_URL__';
+  var KEY = 'spotongo.app', BOOT = 'spotongo.booting', OFF = 'spotongo.autoupdate', NOTE = 'spotongo.updatedTo';
+  function cmp(a, b){ a = String(a).split('.').map(Number); b = String(b).split('.').map(Number);
+    for (var i = 0; i < 3; i++){ var d = (a[i] || 0) - (b[i] || 0); if (d) return d > 0 ? 1 : -1; } return 0; }
+  function ls(k, v){ try { if (arguments.length > 1){ if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } else return localStorage.getItem(k); } catch (e) {} }
+  function builtin(){ var b = document.getElementById('builtin').textContent.trim();
+    return decodeURIComponent(escape(atob(b))); }
+  function cached(){ try { return JSON.parse(ls(KEY) || 'null'); } catch (e) { return null; } }
+  function run(html, v, from){
+    ls(BOOT, from === 'cache' ? v : null);           // cleared by the app once it has started
+    window.SPOTONGO_LAUNCHER = {version: v, from: from};
+    var note = ls(NOTE); if (note){ ls(NOTE, null); var at = html.lastIndexOf('</body>'), tag = '<script>setTimeout(function(){try{toast("Updated to spotONgo ' + note + '")}catch(e){}},600)<\/script>'; html = at < 0 ? html + tag : html.slice(0, at) + tag + html.slice(at); }
+    document.open(); document.write(html); document.close();
+  }
+  function pick(){
+    var c = cached(), failed = ls(BOOT);
+    if (c && failed && failed === c.v){ ls(BOOT, null); ls('spotongo.bad', c.v); ls(KEY, ls(KEY + '.prev')); ls(KEY + '.prev', null); c = cached(); }   // last downloaded version did not start: go back to the one before it
+    if (c && cmp(c.v, BUILTIN) > 0) return {html: c.html, v: c.v, from: 'cache'};
+    return {html: builtin(), v: BUILTIN, from: 'builtin'};
+  }
+  function get(url, ms, cb){ var x = new XMLHttpRequest(), done = false;
+    var t = setTimeout(function(){ if (!done){ done = true; try { x.abort(); } catch (e) {} cb(null); } }, ms);
+    x.onload = function(){ if (done) return; done = true; clearTimeout(t); cb(x.status === 200 ? x.responseText : null); };
+    x.onerror = function(){ if (done) return; done = true; clearTimeout(t); cb(null); };
+    try { x.open('GET', url + (url.indexOf('?') < 0 ? '?' : '&') + 't=' + Date.now()); x.send(); } catch (e) { done = true; clearTimeout(t); cb(null); } }
+  var cur = pick();
+  if (ls(OFF) === 'off' || !/^https?:/.test(CHECK)){ run(cur.html, cur.v, cur.from); return; }
+  get(CHECK, 2500, function(txt){
+    var info = null; try { info = JSON.parse(txt); } catch (e) {}
+    if (!info || !info.version || !info.app || cmp(info.version, cur.v) <= 0 || info.version === ls('spotongo.bad')){ run(cur.html, cur.v, cur.from); return; }
+    document.getElementById('boot').textContent = 'Updating spotONgo to ' + info.version + '…';
+    var appUrl = /^https?:/.test(info.app) ? info.app : CHECK.replace(/[^/]*$/, '') + info.app;
+    get(appUrl, 15000, function(html){
+      if (!html || html.indexOf('APP_VERSION') < 0){ run(cur.html, cur.v, cur.from); return; }
+      try { var prev = ls(KEY); if (prev) localStorage.setItem(KEY + '.prev', prev); localStorage.setItem(KEY, JSON.stringify({v: info.version, html: html, at: Date.now()})); } catch (e) {}
+      ls(NOTE, info.version);
+      run(html, info.version, 'cache');
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>spotONgo</title>
+<style>
+/* VOICE: a working booth tool, calm and dense, like a well-kept tracking sheet.
+   IDEA: the paper followspot cue sheet, made live: rows of cues, a column per spot.
+   PICTURE: the cue grid itself, opening mid-show with a lit-spot stripe on every active cue.
+   COLOUR and TYPE: white paper or booth-dark ground, ink text, one magenta gel accent; Gill Sans (system font).
+   LAYOUT: thin top bar, tabs, full-width grid with sticky cue column, cue detail panel on the right. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f4f4f2,#121316);--panel:light-dark(#ffffff,#1b1d21);--ink:light-dark(#16171a,#ecedf0);
+ --mute:light-dark(#6b6e76,#9599a3);--line:light-dark(#dcdde0,#2c2f35);--field:light-dark(#f7f7f8,#23262b);
+ --acc:#0a6cff;--accSoft:light-dark(#e3eeff,#132c55);--scene:light-dark(#e6f4fb,#16303c);--sceneInk:light-dark(#0f4c66,#a8dcf2);
+ --lit:#f2b705;--alert:light-dark(#fbd3e3,#6b2240);
+ --up:#1f9d55;--down:#d63031;--iris:#8e44ad;--hold:#c0392b;--move:#2563eb;--color:#e08a00;--other:#7a7f88}
+@supports not (color: light-dark(#000,#fff)){:root{--bg:#f4f4f2;--panel:#ffffff;--ink:#16171a;--mute:#6b6e76;--line:#dcdde0;--field:#f7f7f8;--accSoft:#e3eeff;--scene:#e6f4fb;--sceneInk:#0f4c66;--alert:#fbd3e3}@media (prefers-color-scheme:dark){:root{--bg:#121316;--panel:#1b1d21;--ink:#ecedf0;--mute:#9599a3;--line:#2c2f35;--field:#23262b;--accSoft:#132c55;--scene:#16303c;--sceneInk:#a8dcf2;--alert:#6b2240}}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:7px 12px;min-height:36px}
+button:hover{border-color:var(--mute)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.ghost{border-color:transparent;background:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+input,select,textarea{background:var(--field);border:1px solid var(--line);border-radius:5px;padding:6px 8px;font-size:15px}
+textarea{resize:vertical;min-height:60px;width:100%}
+label.f{display:grid;gap:3px;font-size:13px;color:var(--mute)}
+label.f input,label.f select,label.f textarea{color:var(--ink)}
+.app{display:grid;grid-template-rows:auto auto 1fr auto;height:100%}
+header.top{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{font:700 20px/1 "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
+.brand svg{flex:none}
+.fname{color:var(--mute);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw}
+.fname b{color:var(--ink);font-weight:600}
+.dirty{color:var(--acc);font-weight:700}
+.sp{flex:1}
+nav.tabs{display:flex;gap:2px;padding:0 10px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto}
+nav.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:10px 14px;font-weight:600;color:var(--mute)}
+nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+main{overflow:hidden;position:relative}
+.view{height:100%;overflow:auto}
+.pad{padding:18px max(2vw,14px) 40px;max-width:1240px}
+footer.st{display:flex;gap:16px;padding:5px 14px;font-size:12.5px;color:var(--mute);border-top:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+.banner{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 14px;background:var(--accSoft);font-size:14px}
+.banner[hidden]{display:none}
+/* cue view */
+.cueview{display:grid;grid-template-columns:minmax(0,1fr) 320px;height:100%}
+.cueview.nodetail{grid-template-columns:minmax(0,1fr)}
+.cuetools{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:var(--bg)}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;min-height:32px;font-size:14px;background:var(--panel)}
+.chip[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+.gridcol{display:grid;grid-template-rows:auto 1fr;min-height:0}
+.gridwrap{overflow:auto;min-height:0}
+table.grid{border-collapse:separate;border-spacing:0}
+.grid th,.grid td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:0;vertical-align:top;background:var(--panel)}
+.grid thead th{position:sticky;top:0;z-index:3;padding:6px 8px;text-align:left;font-weight:600}
+.grid .stk{position:sticky;left:0;z-index:2}
+.grid thead .stk{z-index:4}
+.grid .num{width:44px;min-width:44px;text-align:center;font-size:12px;color:var(--mute);padding-top:8px}
+.grid .lq{left:44px;width:150px;min-width:150px;padding:4px}
+.grid .lq input{width:100%;font:700 19px/1.1 "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif;text-align:center;padding:4px 2px;background:transparent;border-color:transparent}
+.grid .lq input.pg{font:13px "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif;color:var(--mute);margin-top:2px}
+.spoth{min-width:330px;width:330px}
+.spoth .nm{font:700 17px/1.1 "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif}
+.spoth .op{color:var(--mute);font-weight:400;font-size:13px}
+.frames{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}
+.frames span{font-size:11.5px;border:1px solid var(--line);border-radius:4px;padding:0 5px;font-weight:500}
+tr.scene td{background:var(--scene);color:var(--sceneInk);font:700 15px/1 "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif;letter-spacing:.3px;padding:7px 10px;text-align:center}
+tr.scene td span{position:sticky;left:200px}
+tr.cue.sel td{background:var(--accSoft)}
+tr.cue.live-a td.num,tr.cue.live-a td.lq{background:#1f9d55;color:#fff}tr.cue.live-a td.lq input{color:#fff}
+tr.cue.live-p td.num{box-shadow:inset 0 0 0 3px var(--acc)}
+.livest{font-size:13px;color:var(--mute)}.livest.ok{color:#1f9d55;font-weight:600}.livest.warn{color:#c77700}
+.chip[data-act=liveToggle][aria-pressed=true]{background:#1f9d55;color:#fff;border-color:#1f9d55;opacity:1;text-decoration:none}
+tr.cue.sel td.cell .blk{background:var(--panel)}
+.marks{display:flex;justify-content:center;gap:3px;margin-top:4px}
+.grid td.num{cursor:grab;user-select:none}
+.grid td.num:hover{color:var(--ink)}
+td.num .ins{position:absolute;left:1px;right:1px;bottom:2px;width:auto;height:auto;min-height:0;padding:2px 0;border:0;border-radius:4px;background:none;color:var(--mute);opacity:.6;font-size:9.5px;line-height:1.1;font-weight:500;font-family:inherit;letter-spacing:0;text-align:center;overflow:visible;cursor:pointer;white-space:nowrap}
+td.num .ins:hover,td.num .ins:focus-visible{opacity:1;color:var(--acc);background:var(--accSoft)}
+tr.drop-b td{box-shadow:inset 0 3px 0 var(--acc)}
+tr.drop-a td{box-shadow:inset 0 -3px 0 var(--acc)}
+td.cell.drop-c{outline:2px dashed var(--acc);outline-offset:-3px}
+tr.dragging td{opacity:.45}
+.blk .ic{cursor:grab;display:flex;padding:2px 0}
+.marks i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.marks .em{background:var(--mute)}.ei-bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;max-width:520px}.ei-bar i{display:block;height:100%;background:var(--acc)}
+.marks .bm{background:var(--color)}.marks .rn{background:var(--acc)}.marks .cn{background:var(--move)}
+td.cell{position:relative}
+td.cell.lit::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--lit)}
+td.cell.ending::before{background:linear-gradient(var(--lit),transparent)}
+.blk{display:grid;grid-template-columns:1.7fr .75fr .75fr .75fr;gap:2px;padding:4px 4px 4px 8px}
+.blk input{border:1px solid transparent;background:var(--field);padding:3px 6px;font-size:14px;border-radius:4px;width:100%}
+.blk input:hover{border-color:var(--line)}
+.blk input::placeholder{color:var(--mute);opacity:.55;font-style:italic}
+.blk .act{grid-column:span 2;display:flex;align-items:center;gap:4px;background:var(--field);border-radius:4px;padding-left:5px}
+.blk .act input{background:transparent;font-weight:600;padding-left:2px}
+.blk .act svg{flex:none}
+.blk .ch{grid-column:span 2;font:700 17px/1.1 "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif;text-transform:uppercase;padding:3px 6px}
+.blk .lo{grid-column:span 2}
+.blk .nt{grid-column:span 2;font-size:13px}
+td.cell:not(:hover):not(:focus-within) input:placeholder-shown:not(.trk)::placeholder{color:transparent}
+tr.cue.sel td.cell input:placeholder-shown:not(.trk)::placeholder{color:var(--mute)}
+.blk input.al{background:var(--alert)}
+.blk .lbl{display:none}
+/* detail */
+aside.detail{border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:14px;display:grid;gap:12px;align-content:start}
+aside.detail h2{margin:0;font:700 22px/1.1 "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px}
+.checks{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px}
+.checks label{display:flex;align-items:center;gap:5px}
+.hint{font-size:13px;color:var(--mute)}
+/* setup etc */
+h1.vt{font:700 32px/1.05 "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif;margin:0 0 4px}
+h3{font:700 19px/1.2 "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif;margin:26px 0 10px}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px;align-content:start}
+.card .hd{display:flex;align-items:center;gap:8px}
+.card .hd input{font:700 19px "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif;flex:1}
+.fr6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.fr6 label{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--mute)}
+.fr6 input{width:100%}
+table.list{border-collapse:collapse;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.list th,.list td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.list th{font-size:13px;color:var(--mute);font-weight:600}
+.list td input,.list td textarea{width:100%}
+.photo{width:56px;height:56px;border-radius:6px;object-fit:cover;background:var(--field);display:block;border:1px solid var(--line)}
+.ph{display:grid;place-items:center;width:56px;height:56px;border-radius:6px;border:1px dashed var(--line);color:var(--mute);font-size:11px;cursor:pointer;text-align:center}
+.num-r{text-align:right;font-variant-numeric:tabular-nums}
+/* print preview */
+.printctl{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:12px max(2vw,14px);border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:2}
+.preview{padding:20px;display:grid;justify-items:center;gap:24px}
+.preview .sheet{background:#fff;color:#111;box-shadow:0 2px 14px rgba(0,0,0,.18);width:min(100%,8.5in);padding:.4in}
+.preview .sheet.wide{width:min(100%,11in)}
+#printOut{display:none}
+/* dialog + toast */
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:50;padding:16px}
+.dlg>div{background:var(--panel);border-radius:12px;padding:20px;max-width:440px;width:100%;display:grid;gap:14px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.dlg p{margin:0}
+.toast{position:fixed;bottom:44px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:14px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.drop{position:fixed;inset:0;border:4px dashed var(--acc);background:rgba(10,108,255,.08);z-index:40;display:none;place-items:center;font:700 26px "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif}
+.drop.on{display:grid}
+.empty{padding:40px;text-align:center;color:var(--mute)}
+@media(max-width:900px){.cueview{grid-template-columns:minmax(0,1fr)}aside.detail{display:none}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+/* ===== Sheet (screen preview and print) ===== */
+.brand .bn b{color:var(--acc);font-weight:800}
+.brand .bn i{font-style:italic;font-weight:600;margin-left:.5px}
+footer.st .credit{opacity:.85}
+/* viewer mode: read-only sheet for the spot caller */
+body.viewer #bNew,body.viewer #bSave,body.viewer #bSaveAs,body.viewer #bUndo,body.viewer #bRedo,body.viewer #tabs,body.viewer aside.detail,body.viewer td.num .ins,body.viewer [data-act=add],body.viewer [data-act=livePull]{display:none!important}
+body.viewer .cueview{grid-template-columns:minmax(0,1fr)}
+body.viewer .grid input,body.viewer .blk .act{cursor:default;background:transparent;border-color:transparent}
+body.viewer .grid input:focus{outline:none;box-shadow:none}
+body.viewer td.num{cursor:default}
+/*SHEETCSS_START*/
+.sheet{font:11px/1.25 "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif;color:#111}
+.sheet,.sheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sheet .sh{text-align:center;margin-bottom:8px}
+.sheet .sh h1{font:700 19px/1.15 "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif;margin:0}
+.sheet .sh .sub{font-size:10.5px;color:#555;text-transform:uppercase;letter-spacing:.3px}
+.sheet .meta{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;font-size:10px;margin:10px 0 3px}
+.sheet .meta .who{font-weight:700;text-transform:uppercase;text-align:right;white-space:nowrap;font-size:10.5px}
+.sheet .meta .who i{font-weight:400;text-transform:none}
+.sheet .legend{display:grid;gap:2px;color:#444;font-size:9.5px;flex:1}
+.sheet .legend b{color:#111}
+.sheet table{width:100%;border-collapse:collapse;table-layout:fixed}
+.sheet thead,.sheet tbody{border:1.5px solid #111}
+.sheet th{font-size:9px;font-weight:700;text-align:center;border-bottom:1.5px solid #111;padding:3px 2px;background:#fff}
+.sheet td{border-bottom:1px solid #999;padding:4px 4px;vertical-align:middle;font-size:11px}
+.sheet tr{break-inside:avoid}
+.sheet tr.sc,.sheet tr.cc{break-after:avoid}
+.sheet thead{display:table-header-group}
+.sheet td.lq{text-align:center;border-right:1px solid #999}
+.sheet td.lq b{display:block;font:700 16px/1 "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif}
+.sheet td.lq small{display:block;font-size:9px;line-height:1.15;color:#444;margin-top:2px;overflow-wrap:anywhere}
+.sheet td.ac{text-align:center;font:700 8px/1.1 "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif;text-transform:uppercase;border-right:1px solid #999}
+.sheet td.ac svg{display:block;margin:0 auto 1px}
+.sheet td.chr{font:700 14px/1.1 "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif;text-transform:uppercase}
+.sheet td.int{font:700 14px/1 "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif;text-align:right}
+.sheet td.tm{text-align:right;font-size:10.5px}
+.sheet td.c,.sheet td.sz{font-size:10px;text-align:center}
+.sheet td.nt{font-size:9.5px;color:#333}
+.sheet td.nt b{display:block;font-size:10px;color:#111}
+.sheet .tr{color:#888;font-weight:400}
+.sheet td.sep{border-left:2px solid #111}
+.sheet tr.off td{background:#d9d9d9}
+.sheet tr.sc td{background:#000;color:#fff;font:700 14px/1 "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif;text-align:center;padding:5px;text-transform:uppercase}
+.sheet tr.cc td{background:#e6e6e6;font:700 12px/1 "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif;text-align:center;padding:4px}
+.sheet .foot{display:flex;justify-content:space-between;font-size:9px;color:#555;margin-top:8px}
+.sheet + .sheet{break-before:page}
+.sheet tfoot{display:table-footer-group}
+.sheet td.tf,.sheet.classic td.tf{border:0;padding:0;text-align:left;font-size:9px;background:#fff}
+.sheet tfoot{border:0}
+.sheet td.tf .foot{margin-top:6px}
+.sheet tr{break-inside:avoid}
+.sheet tr.sc,.sheet tr.cc{break-after:avoid}
+.sheet.classic .ch3{display:grid;grid-template-columns:1.25fr .8fr 1.6fr;gap:10px;align-items:start;padding-bottom:6px;border-bottom:1.5px solid #111;margin-bottom:4px}
+.sheet.classic .ct{font:700 17px/1.1 "Gill Sans","Gill Sans MT",Calibri,sans-serif;font-variant:small-caps}
+.sheet.classic .cw{font-size:10px;line-height:1.35}
+.sheet.classic .cop{margin-top:6px;font-size:10px}.sheet.classic .cop b{display:block;font-size:9px;text-decoration:underline}
+.sheet.classic .cmid{text-align:center}.sheet.classic .cmid .s{font:700 22px/1 "Gill Sans","Gill Sans MT",Calibri,sans-serif}.sheet.classic .cmid .k{font-size:9.5px;letter-spacing:.4px}
+.sheet.classic .cleg{display:grid;grid-template-columns:auto auto auto;gap:4px 8px;font-size:9px;align-items:start}
+.sheet.classic .cleg .lb{font-weight:700;font-size:8.5px;text-align:right;line-height:1.1}
+.sheet.classic .sfrom{grid-column:3;justify-self:end;border:1px solid #111;padding:2px 10px;font-size:10px;text-align:center}
+.sheet.classic table,.sheet.classic thead,.sheet.classic tbody{border:0}
+.sheet.classic th{border-bottom:1px solid #111;font-weight:400;font-size:9px}
+.sheet.classic td{border-bottom:1px solid #999;text-align:center;font-size:11px;padding:5px 3px}
+.sheet.classic td.lq{text-align:left;font:700 15px/1 "Gill Sans","Gill Sans MT",Calibri,sans-serif;border-right:0}
+.sheet.classic td.lq small{font:400 8.5px/1 sans-serif;color:#888;margin-top:6px;display:block}
+.sheet.classic td.ac{font:700 9px/1.1 "Gill Sans","Gill Sans MT",Calibri,sans-serif;text-transform:uppercase}
+.sheet.classic td.ac.bo{background:#f7b4b4}
+.sheet.classic td.chr{font:700 13px/1.1 "Gill Sans","Gill Sans MT",Calibri,sans-serif;text-transform:uppercase}
+.sheet.classic td.fr.al{background:#f9cfe0}
+.sheet.classic td.nt,.sheet.classic td.lo{font-size:10px}
+.sheet.classic tr.sc td{background:#c9ecf8;color:#111;font:400 11px/1 "Gill Sans","Gill Sans MT",Calibri,sans-serif;text-transform:none;padding:4px;border-top:1px solid #111}
+.sheet.classic td.sep{border-left:2px solid #111}
+.sheet.classic .foot{border-top:1px solid #111;padding-top:4px}
+.pfoot{display:none}
+.pfoot .foot{display:flex;justify-content:space-between;font:9px/1.2 "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif;color:#555}
+@media print{.pfoot{display:block;position:fixed;left:0;right:0;bottom:0;background:#fff}.sheet td.tf .foot{visibility:hidden}}
+/*SHEETCSS_END*/
+@media print{
+ html,body{height:auto;overflow:visible;background:#fff}
+ .app,.dlg,.toast,.drop{display:none!important}
+ #printOut{display:block}
+ #printOut .sheet{box-shadow:none;padding:0;width:auto}
+}
+</style>
+<style id="pgsz">@page{size:letter portrait;margin:.35in}</style>
+</head>
+<body>
+<div class="app" id="app">
+ <header class="top">
+  <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M3 9l9-4v16l-9-4z" fill="currentColor"/><path d="M13 7l11-5v22l-11-5z" fill="#0a6cff" opacity=".85"/></svg><span class="bn">spot<b>ON</b><i>go</i></span></div>
+  <div class="fname" id="fname"></div>
+  <div class="sp"></div>
+  <button id="bViewer" class="ghost" title="Read-only view for the spot caller: follows Eos and still feeds the iPads">Viewer</button>
+  <button id="bNew">New</button>
+  <button id="bOpen">Open…</button>
+  <button id="bSave" class="pri">Save</button>
+  <button id="bSaveAs">Save as…</button>
+  <button id="bUndo" class="ghost" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+  <button id="bRedo" class="ghost" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
+ </header>
+ <div>
+  <div class="banner" id="banner" hidden></div>
+  <nav class="tabs" role="tablist" id="tabs">
+   <button role="tab" data-v="cues">Cue sheet</button>
+   <button role="tab" data-v="setup">Show setup</button>
+   <button role="tab" data-v="chars">Characters</button>
+   <button role="tab" data-v="notes">Notes</button>
+   <button role="tab" data-v="print">Print sheets</button>
+   <button role="tab" data-v="eos">Eos import</button>
+  </nav>
+ </div>
+ <main id="main"></main>
+ <footer class="st" id="status"></footer>
+</div>
+<div id="printOut"></div>
+<div class="toast" id="toast"></div>
+<div class="drop" id="drop">Drop a show file to open it</div>
+<input type="file" id="fileIn" accept=".spoton,.spotshow,.json,application/json" hidden>
+<input type="file" id="photoIn" accept="image/*" hidden>
+<input type="file" id="eosIn" accept=".csv,.asc,.txt,text/plain,text/csv" hidden>
+<script>
+{
+const FORMAT_VERSION = 2;
+const APP_VERSION = '0.2.0';
+const EXT = '.spoton';
+const DEFAULT_ACTIONS = ['Pick Up','Fade Out','Fade Up','Fade Down','Fade in Place','Bump Up','Bump Out','Swap to','Slide to','Stay with','Iris In','Iris Out','Iris/Fade Up','Iris/Fade Dn','Iris/Fade Out','Iris/Bump Dn','Iris to Include','Iris to Both','Up & Out','Dump & Restore','Crossfade Up','Crossfade Dn','Bump Color','Roll Color','Change Color','Ballyhoo','Dip','Bump Dn','Dip Out and Up'];
+const DEFAULT_SIZES = [['Head','Face only'],['H&S','Head & shoulders'],['HB','Half body, bottom of spot at waist'],['3/4','Bottom of spot at knees'],['FB','Full body, include feet'],['Both','Include both performers']].map(([code,desc])=>({code,desc}));
+const DEFAULT_RECIPIENTS = ['Lighting Designer','ALD','Stage Manager','Director','Choreographer'];
+const CELL_FIELDS = ['action','intensity','time','character','frame','size','location','note'];
+const SHOW_FIELDS = [['title','Show title'],['venue','Venue'],['ld','Lighting designer'],['ald','Assistant LD'],['associateLd','Associate LD'],['programmer','Programmer'],['prodElec','Production electrician'],['headFront','Head front light'],['producer','Producer'],['sheetsFrom','Sheets from (e.g. FINAL)']];
+const SPOT_FIELDS = [['operator','Operator'],['channel','Eos channel'],['location','Location'],['type','Fixture type'],['permColor','Perm color'],['frontFrame','Front frame'],['diffusion','Diffusion']];
+
+const $ = s => document.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2,10);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inFrame = (() => { try { return window.self !== window.top; } catch { return true; } })();
+
+/* ---------- show model ---------- */
+function newSpot(n){ return {id:uid(), name:'Spot '+n, operator:'', channel:'', location:'', type:'', note:'', permColor:'', frontFrame:'', diffusion:'', frames:['','','','','','']}; }
+function blankShow(){
+  return {formatVersion:FORMAT_VERSION, savedBy:'', meta:Object.fromEntries(SHOW_FIELDS.map(([k])=>[k,''])),
+    spots:[newSpot(1),newSpot(2)], characters:[], scenes:[], actions:[...DEFAULT_ACTIONS], sizes:DEFAULT_SIZES.map(s=>({...s})),
+    recipients:[...DEFAULT_RECIPIENTS], colors:[], cues:[newCue()]};
+}
+function newCue(lq=''){ return {id:uid(), lq, label:'', page:'', scene:'', bookmark:false, callerNote:'', rehNote:'', rehTo:[], rehGiven:false, cells:{}}; }
+function normalize(s){
+  const b = blankShow();
+  s.meta = {...b.meta, ...(s.meta||{})};
+  for (const k of ['characters','scenes','cues']) s[k] = Array.isArray(s[k]) ? s[k] : [];
+  s.spots = Array.isArray(s.spots) && s.spots.length ? s.spots : b.spots;
+  s.spots.forEach((p,i)=>{ Object.assign(p, {...newSpot(i+1), ...p}); if(!Array.isArray(p.frames)) p.frames = String(p.frames||'').split(',').map(x=>x.replace(/^\s*\d+\s*:\s*/,'').trim()); while(p.frames.length<6) p.frames.push(''); });
+  s.actions = Array.isArray(s.actions) && s.actions.length ? s.actions : b.actions;
+  s.sizes = Array.isArray(s.sizes) && s.sizes.length ? s.sizes : b.sizes;
+  s.recipients = Array.isArray(s.recipients) ? s.recipients : b.recipients;
+  s.colors = Array.isArray(s.colors) ? s.colors.filter(c=>c&&c.name!=null).map(c=>({name:String(c.name), hex:c.hex||'', source:c.source||'manual'})) : [];
+  s.cues.forEach(q => { Object.assign(q, {...newCue(), ...q}); q.cells ||= {}; q.rehTo ||= []; });
+  s.characters.forEach(c => { c.id ||= uid(); });
+  if (!s.cues.length) s.cues.push(newCue());
+  return s;
+}
+/* Migrations: each entry upgrades a file from version N to N+1. Add one per format change; never edit old ones. */
+const MIGRATIONS = {
+  0: s => { // early drafts stored each spot's frames as "1: R132, 2: L151" text
+    (s.spots||[]).forEach(p => { if (typeof p.frames === 'string') p.frames = p.frames.split(',').map(x => x.replace(/^\s*\d+\s*:\s*/,'').trim()); });
+    s.formatVersion = 1; return s; },
+  1: s => { // v2 adds a color library: one entry per gel or palette name, with the RGB used on screen and on sheets
+    const names = new Set(); (s.spots||[]).forEach(p => (Array.isArray(p.frames)?p.frames:[]).forEach(f => f && names.add(String(f).trim())));
+    s.colors = [...names].map(name => ({name, hex:'', source:'manual'})); s.formatVersion = 2; return s; },
+};
+function migrate(obj){
+  let v = Number(obj.formatVersion ?? 0);
+  if (v > FORMAT_VERSION) return {show:normalize(obj), newer:true, from:v};
+  const from = v;
+  while (v < FORMAT_VERSION) { obj = MIGRATIONS[v](obj); v = obj.formatVersion; }
+  return {show:normalize(obj), newer:false, from};
+}
+
+/* ---------- sample show (fictional) ---------- */
+function sampleShow(){
+  const s = blankShow();
+  Object.assign(s.meta, {title:'The Lamplighter', venue:'Riverside Playhouse', ld:'Jordan Pell', ald:'Casey Ng', sheetsFrom:'TECH'});
+  s.spots = [newSpot(1),newSpot(2),newSpot(3)];
+  const fr = ['R132','L151','R37','L201','R51','G305'];
+  [['Dana','FOH booth L'],['Sam','FOH booth R'],['Lee','Box boom SR']].forEach(([op,loc],i)=>Object.assign(s.spots[i],{operator:op,location:loc,channel:String(1001+i),type:'Lycian 1290 XLT',frames:[...fr]}));
+  s.characters = [['NELL','Ana Ruiz','Yellow coat Act 1'],['THE LAMPLIGHTER','Owen Park','Long grey coat, tall hat'],['MRS. HOLLIS','Rita Vance','Black dress'],['TOM','Eli Brooks','Cap, newsboy'],['ENSEMBLE','','']].map(([character,actor,costume])=>({id:uid(),character,actor,costume,photo:''}));
+  const S = s.spots.map(p=>p.id);
+  const rows = [
+    ['In 5','Lamplighter on ladder','1 PROLOGUE',{0:['Pick Up','40%','2s','THE LAMPLIGHTER','1+5','HB','Ladder DSL','Thru scrim']}],
+    ['8','Nell at window','1 PROLOGUE',{0:['Fade Up','60%','3s','','','FB','X to CS',''],1:['Pick Up','40%','2s','NELL','1+2','HB','Window USR','']}],
+    ['9','Bench','1 PROLOGUE',{1:['Iris to Both','','','NELL/LAMPLIGHTER','','Both','CS bench','w/ hand off'],0:['Fade Out','0%','2s','','','','','w/ LQ 9']}],
+    ['12','Square','2 THE SQUARE',{1:['Swap to','','','TOM','','HB','En. SL','Runs on'],2:['Pick Up','50%','1s','MRS. HOLLIS','3','H&S','Shop door SR','']}],
+    ['12.5','Hollis X','2 THE SQUARE',{2:['Stay with','','','','','','X to DSR','']}],
+    ['14','Scene shift','2 THE SQUARE',{1:['Bump Out','0%','0s','','','','Ex. SL','BUMP OUT'],2:['Fade Down','30%','4s','','','','','Scene behind']}],
+    ['In 14','','2 THE SQUARE',{2:['Fade Out','0%','2s','','','','Ex. SR','']}],
+    ['17','Song top','3 "LIGHT THE WAY"',{0:['Pick Up','70%','2s','NELL','2+6','HB','Top of stairs',''],1:['Pick Up','70%','2s','THE LAMPLIGHTER','2+6','HB','Lamp post SL','']}],
+    ['18','Bridge','3 "LIGHT THE WAY"',{0:['Change Color','','3s','','4','','','Bridge'],1:['Change Color','','3s','','4','','','Bridge']}],
+    ['19','Big finish','3 "LIGHT THE WAY"',{0:['Iris Out','','4s','','','FB','DSC','Big finish'],1:['Iris Out','','4s','','','FB','DSC',''],2:['Pick Up','80%','2s','ENSEMBLE','4','FB','Wash US','Ballyhoo on button']}],
+    ['20','Button','3 "LIGHT THE WAY"',{0:['Bump Out','0%','0s','','','','','BUTTON'],1:['Bump Out','0%','0s','','','','','BUTTON'],2:['Bump Out','0%','0s','','','','','BUTTON']}],
+  ];
+  s.cues = rows.map(([lq,page,scene,cells])=>{ const q=newCue(lq); q.label=page; q.scene=scene;
+    for (const [i,v] of Object.entries(cells)) q.cells[S[i]] = Object.fromEntries(CELL_FIELDS.map((f,j)=>[f,v[j]||'']));
+    return q; });
+  s.cues[3].rehNote='Spot 2 late on the swap, take it on Tom\'s first step'; s.cues[3].rehTo=['Spot 2'];
+  s.cues[7].callerNote='Standby all spots at top of song'; s.cues[7].bookmark=true;
+  s.scenes = ['1 PROLOGUE','2 THE SQUARE','3 "LIGHT THE WAY"'];
+  s.colors = [['R132','#cfe0ff'],['L151','#ffd9c2'],['R37','#f5b7cf'],['L201','#a9c8ff'],['R51','#ffc9a8'],['G305','#ffe3b0']].map(([name,hex])=>({name,hex,source:'manual'}));
+  return s;
+}
+
+/* ---------- state ---------- */
+let VIEWER = /[?#&]viewer\b/.test(location.search+location.hash) || /\/viewer\/?$/.test(location.pathname);
+let show = blankShow(), fileName = 'Not saved yet', fileHandle = null, dirty = false, readOnly = false, isSample = false;
+let view = 'cues', selCue = show.cues[0].id, hidden = new Set(), printSel = null, printMode = 'each', printOnOff = false, printLayout = 'modern';
+let undo = [], redo = [], pending = null, photoFor = null, downloads = null, recTimer = null;
+const snap = () => JSON.stringify(show);
+
+function markDirty(){ dirty = true; renderTop(); liveShare(); clearTimeout(recTimer); recTimer = setTimeout(saveRecovery, 800); }
+function mutate(fn, rerender=true){ undo.push(snap()); if (undo.length>200) undo.shift(); redo = []; fn(); markDirty(); if (rerender) render(); }
+function doUndo(){ if(!undo.length) return; redo.push(snap()); show = JSON.parse(undo.pop()); markDirty(); render(); toast('Undone'); }
+function doRedo(){ if(!redo.length) return; undo.push(snap()); show = JSON.parse(redo.pop()); markDirty(); render(); toast('Redone'); }
+function saveRecovery(){ try{ localStorage.setItem('fst-recovery', JSON.stringify({at:Date.now(), name:fileName, show})); }catch{} }
+function clearRecovery(){ try{ localStorage.removeItem('fst-recovery'); }catch{} }
+
+let toastT;
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),2200); }
+function ask(msg, ok='OK', cancel='Cancel'){
+  return new Promise(res=>{ const d=document.createElement('div'); d.className='dlg';
+    d.innerHTML=`<div role="dialog" aria-modal="true"><p></p><div class="btnrow" style="justify-content:flex-end"><button data-r="0">${esc(cancel)}</button><button class="pri" data-r="1">${esc(ok)}</button></div></div>`;
+    d.querySelector('p').textContent=msg; document.body.append(d); d.querySelector('.pri').focus();
+    d.addEventListener('click',e=>{ const b=e.target.closest('[data-r]'); if(b||e.target===d){ d.remove(); res(b?.dataset.r==='1'); }});
+    d.addEventListener('keydown',e=>{ if(e.key==='Escape'){ d.remove(); res(false);} }); });
+}
+
+/* ---------- derived tracking ---------- */
+function actCat(a){ a=(a||'').toLowerCase().trim(); if(!a) return '';
+  if(/^(fade|crossfade) ?(up|down|dn)$|^bump ?(down|dn)$/.test(a)) return /up/.test(a) ? 'lvlup' : 'lvldn'; if(/colou?r/.test(a)) return 'color'; if(/^iris/.test(a)) return 'iris'; if(/stay/.test(a)) return 'hold';
+  if(/swap|slide/.test(a)) return 'move'; if(/out|dn|down|dip/.test(a)) return 'down'; if(/up|pick|place|plce/.test(a)) return 'up'; return 'other'; }
+const isOff = c => /^(fade out|bump out|iris\/fade out|up & out)$/i.test((c.action||'').trim()) || /^0\s*%?$/.test((c.intensity||'').trim());
+const hasAny = c => c && CELL_FIELDS.some(f => (c[f]||'').trim());
+const spotNums = () => { const m = {}; let n = 0; for (const q of show.cues) if (show.spots.some(p=>(q.cells[p.id]?.action||'').trim())) m[q.id] = ++n; return m; };
+function derive(){
+  const D = {};
+  for (const sp of show.spots){
+    let ch='', sz='', fr='', lit=false;
+    for (const q of show.cues){
+      const c = q.cells[sp.id] || {}, prev = lit, off = isOff(c);
+      const d = {tc: prev?ch:'', ts: prev?sz:'', tf: fr, alert:false, cat: actCat(c.action)};
+      if (c.frame && c.frame.trim()){ d.alert = c.frame.trim() !== fr; fr = c.frame.trim(); }
+      if (c.character) ch = c.character; if (c.size) sz = c.size;
+      if (c.action && c.action.trim()) lit = !off; else if (off) lit = false;
+      d.lit = lit; d.ending = prev && !lit; d.starting = !prev && lit;
+      if (!lit){ ch=''; sz=''; }
+      (D[q.id] ||= {})[sp.id] = d;
+    }
+  }
+  return D;
+}
+const ICON = {
+  up:'<path d="M9 2l7 9h-4v5H6v-5H2z" fill="var(--up,#1f9d55)"/>',
+  down:'<path d="M9 16L2 7h4V2h6v5h4z" fill="var(--down,#d63031)"/>',
+  iris:'<circle cx="9" cy="9" r="6.5" fill="none" stroke="var(--iris,#8e44ad)" stroke-width="3"/>',
+  hold:'<path d="M6 1.5h6L16.5 6v6L12 16.5H6L1.5 12V6z" fill="var(--hold,#c0392b)"/>',
+  move:'<path d="M1 9l5-5v3h6V4l5 5-5 5v-3H6v3z" fill="var(--move,#2563eb)"/>',
+  color:'<circle cx="9" cy="9" r="7" fill="var(--color,#e08a00)"/><circle cx="9" cy="9" r="3" fill="#fff" opacity=".7"/>',
+  lvlup:'<path d="M9 2.5l6 7.5h-3.5v5.5h-5V10H3z" fill="none" stroke="var(--up,#1f9d55)" stroke-width="1.8" stroke-linejoin="round"/>',
+  lvldn:'<path d="M9 15.5L3 8h3.5V2.5h5V8H15z" fill="none" stroke="var(--down,#d63031)" stroke-width="1.8" stroke-linejoin="round"/>',
+  other:'<circle cx="9" cy="9" r="4" fill="var(--other,#7a7f88)"/>'};
+const isBump = a => /^bump\b/i.test((a||'').trim());
+const icon = (cat,sz=18,bump=false) => cat ? `<svg width="${bump?Math.round(sz*26/18):sz}" height="${sz}" viewBox="0 0 ${bump?26:18} 18" aria-hidden="true">${ICON[cat]}${bump?'<rect x="21" y="2" width="3.2" height="9.5" rx="1.2" fill="#f59e0b"/><circle cx="22.6" cy="15" r="1.9" fill="#f59e0b"/>':''}</svg>` : `<svg width="${sz}" height="${sz}" aria-hidden="true"></svg>`;
+
+/* ---------- top / status ---------- */
+function renderTop(){
+  $('#fname').innerHTML = `<b>${esc(show.meta.title||'Untitled show')}</b> · ${esc(fileName)} ${dirty?'<span class="dirty" title="Unsaved changes">●</span>':''}`;
+  document.title = (dirty?'• ':'') + (show.meta.title||'Untitled') + ' · spotONgo';
+  $('#bUndo').disabled = !undo.length; $('#bRedo').disabled = !redo.length;
+  $('#status').innerHTML = `<span>${show.cues.length} cues</span><span>${show.spots.length} spots</span><span>${show.characters.length} characters</span><span class="sp"></span><span class="credit">spotONgo by Davis Entertainment, LLC · Based on the FileMaker solution by Cory Pattak</span><span>Show file v${show.formatVersion} · app ${APP_VERSION}${window.SPOTONGO_LAUNCHER ? ` · <a href="#" id="autoUpd" title="Check GitHub for a newer spotONgo each time this file opens">auto-update ${localStorage.getItem('spotongo.autoupdate')==='off'?'off':'on'}</a>` : ''}</span>`;
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected', b.dataset.v===view));
+}
+function setBanner(html){ const b=$('#banner'); b.innerHTML = html||''; b.hidden = !html; }
+
+/* ---------- render ---------- */
+function render(){
+  renderTop(); liveShare(); if (VIEWER) view = 'cues';
+  const m = $('#main'), keep = m.querySelector('.gridwrap')?.scrollTop, keepX = m.querySelector('.gridwrap')?.scrollLeft, keepV = m.querySelector('.view')?.scrollTop;
+  if (view==='cues') m.innerHTML = cueView();
+  else if (view==='setup') m.innerHTML = `<div class="view"><div class="pad">${setupView()}</div></div>`;
+  else if (view==='chars') m.innerHTML = `<div class="view"><div class="pad">${charView()}</div></div>`;
+  else if (view==='notes') m.innerHTML = `<div class="view"><div class="pad">${notesView()}</div></div>`;
+  else if (view==='print') m.innerHTML = printView();
+  else if (view==='eos') m.innerHTML = `<div class="view"><div class="pad">${importView()}</div></div>`;
+  if (view==='cues'){ const g=m.querySelector('.gridwrap'); if(keep!=null){ g.scrollTop=keep; g.scrollLeft=keepX; } refreshDerived(); if (LIVE.on){ const f=LIVE.follow; LIVE.follow=false; liveMark(); LIVE.follow=f; } }
+  else if (keepV!=null && m.querySelector('.view')) m.querySelector('.view').scrollTop = keepV;
+  if (view==='print'){ $('#printOut').innerHTML = sheetsHTML(); $('#pgsz').textContent = pageCSS(); }
+}
+
+const visSpots = () => show.spots.filter(p=>!hidden.has(p.id));
+function datalists(){
+  return `<datalist id="dlA">${show.actions.map(a=>`<option value="${esc(a)}">`).join('')}</datalist>
+  <datalist id="dlC">${show.characters.map(c=>`<option value="${esc(c.character)}">`).join('')}</datalist>
+  <datalist id="dlS">${show.sizes.map(s=>`<option value="${esc(s.code)}">${esc(s.desc)}</option>`).join('')}</datalist>
+  <datalist id="dlSc">${sceneList().map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
+  ${show.spots.map(p=>`<datalist id="dlF-${p.id}">${p.frames.map((f,i)=>f?`<option value="${i+1}">${esc(f)}</option>`:'').join('')}</datalist>`).join('')}`;
+}
+const sceneList = () => [...new Set([...show.scenes, ...show.cues.map(q=>q.scene).filter(Boolean)])];
+
+function cueView(){
+  const vs = visSpots(), SN = spotNums(); let prevScene = null;
+  const rows = show.cues.map((q,i)=>{
+    let h = '';
+    if (q.scene !== prevScene && q.scene){ h += `<tr class="scene"><td colspan="${vs.length+2}"><span>${esc(q.scene)}</span></td></tr>`; }
+    prevScene = q.scene;
+    h += `<tr class="cue${q.id===selCue?' sel':''}" data-c="${q.id}"><td class="num stk" draggable="true" title="Click to select · drag to move this cue"><span class="sn">${SN[q.id]||''}</span><div class="marks">${q.bookmark?'<i class="bm" title="Bookmark"></i>':''}${q.rehNote&&!q.rehGiven?'<i class="rn" title="Rehearsal note"></i>':''}${q.callerNote?'<i class="cn" title="Caller note"></i>':''}${q.eosMissing?'<i class="em" title="Not in the last Eos import"></i>':''}</div><button class="ins" data-act="insBelow" draggable="false" title="Insert a cue below" aria-label="Insert a cue below">insert +</button></td>
+      <td class="lq stk"><input data-q="lq" value="${esc(q.lq)}" aria-label="LQ" placeholder="LQ"><input class="pg" data-q="label" value="${esc(q.label)}" aria-label="Cue label" placeholder="label"></td>`;
+    for (const p of vs){ const c = q.cells[p.id] || {}, v = f => esc(c[f]||'');
+      h += `<td class="cell" data-s="${p.id}"><div class="blk">
+        <div class="act"><span class="ic" draggable="true" title="Drag to move this entry to another cue or spot (hold Alt or Ctrl to copy)">${icon(actCat(c.action),18,isBump(c.action))}</span><input data-f="action" list="dlA" value="${v('action')}" placeholder="Action" aria-label="Action"></div>
+        <input data-f="intensity" value="${v('intensity')}" placeholder="Int" aria-label="Intensity">
+        <input data-f="time" value="${v('time')}" placeholder="Time" aria-label="Time">
+        <input class="ch" data-f="character" list="dlC" value="${v('character')}" aria-label="Character">
+        <input data-f="frame" list="dlF-${p.id}" value="${v('frame')}" aria-label="Color or frame">
+        <input data-f="size" list="dlS" value="${v('size')}" aria-label="Size">
+        <input class="lo" data-f="location" value="${v('location')}" placeholder="Location" aria-label="Location">
+        <input class="nt" data-f="note" value="${v('note')}" placeholder="Note" aria-label="Note"></div></td>`; }
+    return h + '</tr>';
+  }).join('');
+  const sel = show.cues.find(q=>q.id===selCue);
+  return `<div class="cueview">${datalists()}<div class="gridcol">
+    <div class="cuetools"><span class="hint">Spots:</span>${show.spots.map(p=>`<button class="chip" data-tog="${p.id}" aria-pressed="${!hidden.has(p.id)}">${esc(p.name)}</button>`).join('')}
+      <span class="sp"></span><button class="chip" data-act="liveToggle" aria-pressed="${LIVE.on}" title="Needs eos-bridge.js running on this computer">Follow Eos</button><span id="liveSt" class="livest"></span><button class="chip" data-act="liveHost" hidden title="The Eos console this computer follows">Console</button>
+      ${LIVE.on?`<label class="checks hint"><input type="checkbox" id="liveFollow" ${LIVE.follow?'checked':''}> Auto-scroll</label><button class="chip" data-act="livePull">Pull cues from Eos</button>`:''}
+      <label class="hint" for="jump">Jump to LQ</label><input id="jump" style="width:90px" placeholder="e.g. 17">
+      <button data-act="add">+ Cue after selected</button></div>
+    <div class="gridwrap"><table class="grid"><thead><tr><th class="num stk">#</th><th class="lq stk" style="text-align:center">LQ</th>
+      ${vs.map(p=>`<th class="spoth"><div class="nm">${esc(p.name)} <span class="op">${esc(p.operator)}${p.location?' · '+esc(p.location):''}</span></div><div class="frames">${p.frames.map((f,i)=>f?`<span>${i+1} ${esc(f)}</span>`:'').join('')}</div></th>`).join('')}
+    </tr></thead><tbody>${rows}</tbody></table>
+    ${vs.length?'':'<div class="empty">All spots are hidden. Turn one on above.</div>'}</div></div>
+    ${detailPanel(sel)}</div>`;
+}
+function detailPanel(q){
+  if (!q) return '<aside class="detail"><p class="hint">Select a cue.</p></aside>';
+  const i = show.cues.indexOf(q);
+  return `<aside class="detail" data-c="${q.id}"><h2>Cue ${esc(q.lq||'—')} <span class="hint">row ${i+1} of ${show.cues.length}</span></h2>
+   <div class="btnrow"><button data-act="add">+ After</button><button data-act="addBefore">+ Before</button><button data-act="dup">Duplicate</button><button data-act="up" aria-label="Move up">↑</button><button data-act="down" aria-label="Move down">↓</button><button data-act="del">Delete</button></div>
+   <div class="row2"><label class="f">LQ<input data-q="lq" value="${esc(q.lq)}"></label><label class="f">Script page<input data-q="page" value="${esc(q.page)}"></label></div>
+   <label class="f">Cue label<input data-q="label" value="${esc(q.label)}"></label>
+   <label class="f">Scene / song<input data-q="scene" list="dlSc" value="${esc(q.scene)}"></label>
+   <label class="checks"><input type="checkbox" data-q="bookmark" ${q.bookmark?'checked':''}> Bookmark this cue</label>
+   <label class="f">Caller notes<textarea data-q="callerNote">${esc(q.callerNote)}</textarea></label>
+   <label class="f">Rehearsal note<textarea data-q="rehNote">${esc(q.rehNote)}</textarea></label>
+   <div><div class="hint">Note for</div><div class="checks">${[...show.spots.map(p=>p.name), ...show.recipients].map(r=>`<label><input type="checkbox" data-rto="${esc(r)}" ${q.rehTo.includes(r)?'checked':''}>${esc(r)}</label>`).join('')}</div></div>
+   <label class="checks"><input type="checkbox" data-q="rehGiven" ${q.rehGiven?'checked':''}> Note given</label>
+   <p class="hint">Grey italic values are tracked from earlier cues. A yellow stripe means that spot is up during the cue. Pink color means a color change.</p></aside>`;
+}
+/* ---------- Live Eos (offline copy + eos-bridge.js) ---------- */
+const LIVE = {ws:null, on:false, eos:false, host:null, asked:false, follow:true, active:null, pending:null, pull:null, port:8742};
+function liveFind(list, num){ return show.cues.find(q => q.eos ? (q.eos.list===list && q.eos.num===num) : (q.lq===num || q.lq===list+'/'+num)); }
+function liveMark(){
+  main.querySelectorAll('tr.cue.live-a, tr.cue.live-p').forEach(tr=>tr.classList.remove('live-a','live-p'));
+  for (const [k, cls] of [['active','live-a'],['pending','live-p']]){ const v = LIVE[k]; if (!v) continue; const q = liveFind(v.list, v.num); if (!q) continue;
+    const tr = main.querySelector(`tr.cue[data-c="${q.id}"]`); if (!tr) continue; tr.classList.add(cls);
+    if (k==='active' && LIVE.follow && view==='cues' && !main.contains(document.activeElement) ) tr.scrollIntoView({block:'center', behavior:'smooth'}); }
+  liveStatus();
+}
+function liveStatus(){ const el = main.querySelector('#liveSt'); if (!el) return;
+  el.textContent = !LIVE.on ? '' : !LIVE.ws || LIVE.ws.readyState!==1 ? 'Helper not running. Double-click Start Followspot.' : !LIVE.eos ? (LIVE.host ? 'Console not answering' : 'Console IP not set') :
+    `Live${LIVE.active ? ' · Q '+LIVE.active.num : ''}${LIVE.active && !liveFind(LIVE.active.list, LIVE.active.num) ? ' (not on sheet)' : ''}${LIVE.pending ? ' · next '+LIVE.pending.num : ''}`;
+  el.className = 'livest ' + (LIVE.on && LIVE.eos ? 'ok' : LIVE.on ? 'warn' : '');
+  const b = main.querySelector('[data-act=liveToggle]'); if (b) b.setAttribute('aria-pressed', LIVE.on);
+  const hb = main.querySelector('[data-act=liveHost]'); if (hb){ const ok = LIVE.on && LIVE.ws?.readyState===1; hb.hidden = !ok; hb.textContent = LIVE.host ? 'Console '+LIVE.host : 'Set console IP'; }
+}
+function liveSetHost(){
+  if (!LIVE.ws || LIVE.ws.readyState!==1){ toast('Turn on Follow Eos first.'); return; }
+  const v = prompt('Eos console IP address (for Nomad on this computer use 127.0.0.1):', LIVE.host || ''); if (v == null) return;
+  const h = v.trim(); if (h && !/^[\w.-]+$/.test(h)){ toast('That does not look like an IP address.'); return; }
+  LIVE.ws.send(JSON.stringify({type:'config', host:h})); toast(h ? 'Connecting to '+h+'…' : 'Console cleared'); }
+function liveSend(address, args=[]){ if (LIVE.ws?.readyState===1) LIVE.ws.send(JSON.stringify({address, args})); }
+function liveConnect(){
+  if (location.protocol!=='file:' && inFrame){ toast('Live follow works in the offline copy of the app. Open the downloaded HTML file in Chrome or Edge.'); LIVE.on=false; liveStatus(); return; }
+  let ws; try { ws = new WebSocket('ws://localhost:'+LIVE.port); } catch(e){ toast('Could not reach the bridge: '+e.message); LIVE.on=false; liveStatus(); return; }
+  LIVE.ws = ws;
+  ws.onopen = () => { liveStatus(); liveShare(); };
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (m.type==='status'){ LIVE.eos = !!m.eos; LIVE.host = m.host ?? null; liveStatus();
+      if (m.host === '' && !LIVE.asked){ LIVE.asked = true; setTimeout(liveSetHost, 50); } return; }
+    if (m.type!=='osc') return; const a = m.address; let r;
+    if ((r = /^\/eos\/out\/active\/cue\/([^/]+)\/([^/]+)$/.exec(a))){ LIVE.active = {list:r[1], num:r[2]}; liveMark(); }
+    else if ((r = /^\/eos\/out\/pending\/cue\/([^/]+)\/([^/]+)$/.exec(a))){ LIVE.pending = {list:r[1], num:r[2]}; liveMark(); }
+    else if (/^\/eos\/out\/active\/cue$/.test(a) && !m.args?.length){ LIVE.active = null; liveMark(); }
+    else if ((r = /^\/eos\/out\/get\/cue\/([^/]+)\/count$/.exec(a)) && LIVE.pull && r[1]===LIVE.pull.list){ const n = +m.args[0]||0; LIVE.pull.count = n;
+      if (!n){ toast('Eos reports no cues in list '+r[1]); LIVE.pull=null; return; } for (let i=0;i<n;i++) liveSend(`/eos/get/cue/${r[1]}/index/${i}`); }
+    else if ((r = /^\/eos\/out\/get\/cue\/([^/]+)\/([^/]+)\/([^/]+)\/list\/(\d+)\/(\d+)$/.exec(a)) && LIVE.pull && r[1]===LIVE.pull.list){
+      if (r[3]==='0'){ const g = m.args||[]; LIVE.pull.cues.set(r[2], {num:r[2], label: typeof g[2]==='string' ? g[2] : '', up: typeof g[3]==='number' ? g[3]/1000 : null, scene: typeof g[28]==='string' ? g[28] : ''}); }
+      if (LIVE.pull.cues.size >= LIVE.pull.count){ const p = LIVE.pull; LIVE.pull = null; clearTimeout(p.t); livePullApply(p); } }
+  };
+  ws.onclose = () => { LIVE.ws = null; LIVE.eos = false; liveStatus(); if (LIVE.on) setTimeout(()=>{ if (LIVE.on && !LIVE.ws) liveConnect(); }, 3000); };
+  ws.onerror = () => {};
+}
+/* share the sheet with operator screens served by the bridge */
+let shareT = null;
+function liveShare(){ if (!LIVE.ws || LIVE.ws.readyState!==1) return; clearTimeout(shareT); shareT = setTimeout(()=>{ try { LIVE.ws?.send(JSON.stringify({type:'show', data: opSnapshot()})); } catch {} }, 150); }
+function opSnapshot(){
+  const D = derive(), SN = spotNums(), F = ['action','intensity','character','frame','size','time','location','note'];
+  return { title: show.meta.title||'', list: show.eos?.list||'1', at: Date.now(),
+    spots: show.spots.map(p=>({id:p.id, name:p.name, operator:p.operator||'', location:p.location||''})),
+    cues: show.cues.map(q=>({ id:q.id, lq:q.lq||'', label:q.label||'', scene:q.scene||'', eos:q.eos||null, sn:SN[q.id]||0,
+      cells: Object.fromEntries(show.spots.map(p=>{ const c = q.cells[p.id]||{}, d = D[q.id][p.id], o = {};
+        for (const f of F) if ((c[f]||'').trim()) o[f] = c[f].trim();
+        const fr = o.frame || d.tf; if (fr){ o.frameName = colorName(p, fr); o.hex = gelHexes(p, fr).filter(okHex); }
+        o.cat = d.cat; o.tc = d.tc; o.ts = d.ts; o.tf = d.tf; o.lit = d.lit; o.ending = d.ending;
+        return [p.id, o]; })) })) };
+}
+function livePull(){
+  if (!LIVE.on || !LIVE.eos){ toast('Turn on Follow Eos and connect to the console first.'); return; }
+  const list = show.eos?.list || '1';
+  LIVE.pull = {list, count:0, cues:new Map(), t:setTimeout(()=>{ if (LIVE.pull){ const p = LIVE.pull; LIVE.pull = null; if (p.cues.size) livePullApply(p); else toast('Eos did not answer. Check OSC RX/TX and the TCP format on the console.'); } }, 15000)};
+  liveSend(`/eos/get/cue/${list}/count`); toast('Asking Eos for cue list '+list+'…');
+}
+function livePullApply(p){
+  const cues = [...p.cues.values()].sort((a,b)=>parseFloat(a.num)-parseFloat(b.num));
+  let added = 0, updated = 0; const numOf = q => parseFloat(String(q.eos?.num ?? q.lq).replace(/^\D+/,''));
+  mutate(()=>{
+    let scene = '';
+    for (const c of cues){ if (c.scene) scene = c.scene;
+      const ex = liveFind(p.list, c.num);
+      if (ex){ ex.eos = {list:p.list, num:c.num}; if (c.label && ex.label!==c.label){ ex.label = c.label; updated++; } if (c.scene && !ex.scene) ex.scene = c.scene; continue; }
+      const q = newCue(c.num); q.label = c.label; q.scene = scene; q.eos = {list:p.list, num:c.num}; const n = parseFloat(c.num); let at = show.cues.length;
+      for (let i=0;i<show.cues.length;i++){ const m = numOf(show.cues[i]); if (isFinite(m) && m > n){ at = i; break; } }
+      show.cues.splice(at, 0, q); added++; }
+  });
+  setBanner(`Pulled ${cues.length} cues from Eos list ${esc(p.list)}: ${added} added, ${updated} labels updated. Undo reverses it.`); liveMark();
+}
+
+const GENERIC = new Set(['Action','Int','Time','Character','Color','Size','Location','Note','LQ','label']);
+function viewerClean(){ document.body.classList.toggle('viewer', VIEWER); const b = $('#bViewer'); if (b) b.textContent = VIEWER ? 'Exit viewer' : 'Viewer';
+  if (!VIEWER) return; main.querySelectorAll('.grid input').forEach(i => { i.readOnly = true; if (GENERIC.has(i.placeholder)) i.placeholder = ''; });
+  main.querySelectorAll('[draggable=true]').forEach(e => e.draggable = false); }
+function refreshDerived(){
+  const D = derive(), SN = spotNums();
+  document.querySelectorAll('#main tr.cue').forEach(tr=>{
+    const sn = tr.querySelector('td.num .sn'); if (sn) sn.textContent = SN[tr.dataset.c]||'';
+    const dq = D[tr.dataset.c]; if(!dq) return;
+    tr.querySelectorAll('td.cell').forEach(td=>{ const d = dq[td.dataset.s]; if(!d) return;
+      td.classList.toggle('lit', d.lit || d.ending); td.classList.toggle('ending', d.ending);
+      td.querySelector('[data-f=character]').placeholder = d.tc || 'Character';
+      td.querySelector('[data-f=size]').placeholder = d.ts || 'Size';
+      const fi = td.querySelector('[data-f=frame]'); fi.placeholder = d.tf || 'Color'; fi.classList.toggle('al', d.alert);
+      const sp = show.spots.find(p=>p.id===td.dataset.s), hx = d.alert ? gelHexes(sp, fi.value).filter(okHex) : [];
+      fi.style.background = hx.length ? gelBg(hx) : ''; fi.style.color = hx.length ? inkFor(hx) : '';
+      td.querySelector('[data-f=character]').classList.toggle('trk', !!d.tc); td.querySelector('[data-f=size]').classList.toggle('trk', !!d.ts); fi.classList.toggle('trk', !!d.tf);
+      td.querySelector('.ic').innerHTML = icon(d.cat,18,isBump(td.querySelector('[data-f=action]').value)); });
+  });
+  viewerClean();
+}
+function selectCue(id){
+  if (selCue===id) return; selCue = id;
+  document.querySelectorAll('#main tr.cue').forEach(tr=>tr.classList.toggle('sel', tr.dataset.c===id));
+  const a = document.querySelector('#main aside.detail'); if (a) a.outerHTML = detailPanel(show.cues.find(q=>q.id===id));
+}
+
+/* ---------- setup ---------- */
+function missingColors(){ const have = new Set(show.colors.map(c=>c.name.toLowerCase())), out = new Set();
+  show.spots.forEach(p=>p.frames.forEach(f=>{ f=(f||'').trim(); if(f) out.add(f); }));
+  show.cues.forEach(q=>Object.values(q.cells).forEach(c=>{ const v=(c.frame||'').trim(); if(v && !/^\d+(\s*\+\s*\d+)*$/.test(v)) out.add(v); }));
+  return [...out].filter(n=>!have.has(n.toLowerCase())); }
+function setupView(){
+  return `<h1 class="vt">Show setup</h1><p class="hint">Saved inside the show file. Lists here feed the dropdowns on the cue sheet.</p>
+  <h3>Show information</h3><div class="formgrid">${SHOW_FIELDS.map(([k,l])=>`<label class="f">${l}<input data-m="${k}" value="${esc(show.meta[k])}"></label>`).join('')}</div>
+  <h3>Followspots</h3><div class="cards">${show.spots.map((p,i)=>`<div class="card" data-sp="${p.id}">
+    <div class="hd"><input data-p="name" value="${esc(p.name)}" aria-label="Spot name"><button data-act="spotUp" ${i?'':'disabled'} aria-label="Move left">←</button><button data-act="spotDel">Remove</button></div>
+    <div class="formgrid" style="grid-template-columns:1fr 1fr">${SPOT_FIELDS.map(([k,l])=>`<label class="f">${l}<input data-p="${k}" value="${esc(p[k])}"></label>`).join('')}</div>
+    <div><div class="hint">Color frames</div><div class="fr6">${p.frames.map((f,j)=>`<label>${j+1}<input data-fr="${j}" value="${esc(f)}" placeholder="—" style="${okHex(colorEntry(f)?.hex)?`box-shadow:inset 6px 0 0 ${colorEntry(f).hex}`:''}"></label>`).join('')}</div>
+    <button class="ghost" data-act="frameAdd" style="justify-self:start;margin-top:4px">+ Frame</button></div>
+    <label class="f">Spot note<textarea data-p="note">${esc(p.note)}</textarea></label></div>`).join('')}
+    <button data-act="spotAdd" style="min-height:120px;border-style:dashed">+ Add a followspot</button></div>
+  <h3>Colors</h3><p class="hint">Every gel or palette name used in this show, with the color shown on screen and in the color change bands. The Eos import will fill these in from each palette's HSI values.</p>
+  <table class="list" style="max-width:640px"><thead><tr><th>Gel / palette name</th><th style="width:70px">Color</th><th style="width:110px">Hex</th><th style="width:90px">Source</th><th style="width:50px"></th></tr></thead><tbody>
+  ${show.colors.map((c,i)=>`<tr data-col="${i}"><td><input data-colf="name" value="${esc(c.name)}"></td><td><input type="color" data-colf="hex" value="${okHex(c.hex)?esc(c.hex):'#ffffff'}" aria-label="Pick color" style="width:52px;height:34px;padding:2px"></td>
+    <td><input data-colf="hextxt" value="${esc(c.hex)}" placeholder="#rrggbb"></td><td class="hint">${c.source==='eos'?'Eos':'Typed'}</td><td><button class="ghost" data-act="colDel" aria-label="Remove color">✕</button></td></tr>`).join('')}
+  </tbody></table><div class="btnrow" style="margin-top:6px"><button class="ghost" data-act="colAdd">+ Color</button>${missingColors().length?`<button data-act="colFill">Add ${missingColors().length} name${missingColors().length>1?'s':''} used in frames or cues</button>`:''}</div>
+  <h3>Iris sizes</h3><table class="list"><thead><tr><th style="width:120px">Code</th><th>Meaning (printed in the sheet legend)</th><th style="width:60px"></th></tr></thead><tbody>
+    ${show.sizes.map((s,i)=>`<tr data-sz="${i}"><td><input data-szf="code" value="${esc(s.code)}"></td><td><input data-szf="desc" value="${esc(s.desc)}"></td><td><button class="ghost" data-act="szDel" aria-label="Remove size">✕</button></td></tr>`).join('')}
+  </tbody></table><button class="ghost" data-act="szAdd">+ Size</button>
+  <div class="formgrid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+   <div><h3>Actions</h3><label class="f">One per line<textarea data-lst="actions" rows="12">${esc(show.actions.join('\n'))}</textarea></label></div>
+   <div><h3>Scenes and songs</h3><label class="f">One per line, in show order<textarea data-lst="scenes" rows="12">${esc(sceneList().join('\n'))}</textarea></label></div>
+   <div><h3>Note recipients</h3><label class="f">Spots are added automatically<textarea data-lst="recipients" rows="12">${esc(show.recipients.join('\n'))}</textarea></label></div>
+  </div>`;
+}
+/* ---------- characters ---------- */
+function charView(){
+  const used = {}; for (const q of show.cues) for (const c of Object.values(q.cells)) if (c.character) used[c.character.toUpperCase()] = (used[c.character.toUpperCase()]||0)+1;
+  const unknown = Object.keys(used).filter(n=>!show.characters.some(c=>c.character.toUpperCase()===n) && !n.includes('/'));
+  return `<h1 class="vt">Characters</h1><p class="hint">The order here is the order of the character dropdown.</p>
+  <table class="list"><thead><tr><th style="width:70px">Photo</th><th>Character</th><th>Actor</th><th>Costume notes</th><th class="num-r" style="width:70px">Cues</th><th style="width:130px"></th></tr></thead><tbody>
+  ${show.characters.map((c,i)=>`<tr data-ch="${c.id}"><td>${c.photo?`<img class="photo" src="${esc(c.photo)}" alt="" data-act="photo">`:`<div class="ph" data-act="photo" role="button" tabindex="0">Add photo</div>`}</td>
+    <td><input data-cf="character" value="${esc(c.character)}" style="text-transform:uppercase;font-weight:700"></td><td><input data-cf="actor" value="${esc(c.actor)}"></td>
+    <td><input data-cf="costume" value="${esc(c.costume)}"></td><td class="num-r">${used[(c.character||'').toUpperCase()]||0}</td>
+    <td><button class="ghost" data-act="chUp" ${i?'':'disabled'} aria-label="Move up">↑</button><button class="ghost" data-act="chDel" aria-label="Remove">✕</button>${c.photo?'<button class="ghost" data-act="phDel">No photo</button>':''}</td></tr>`).join('')}
+  </tbody></table><div class="btnrow" style="margin-top:8px"><button data-act="chAdd">+ Character</button>
+  ${unknown.length?`<button data-act="chFill">Add ${unknown.length} name${unknown.length>1?'s':''} used on the cue sheet</button>`:''}</div>`;
+}
+/* ---------- notes ---------- */
+let noteFilter = '';
+function notesView(){
+  const all = [...show.spots.map(p=>p.name), ...show.recipients];
+  const qs = show.cues.filter(q=>(q.rehNote||q.callerNote) && (!noteFilter || q.rehTo.includes(noteFilter)));
+  return `<h1 class="vt">Notes</h1><div class="btnrow" style="align-items:center;margin:10px 0 14px"><label class="hint" for="nf">For</label>
+   <select id="nf"><option value="">Everyone</option>${all.map(r=>`<option ${r===noteFilter?'selected':''}>${esc(r)}</option>`).join('')}</select>
+   <span class="hint">${show.cues.filter(q=>q.rehNote&&!q.rehGiven).length} rehearsal notes not yet given</span></div>
+  ${qs.length?`<table class="list"><thead><tr><th style="width:70px">LQ</th><th>Scene</th><th>Rehearsal note</th><th>For</th><th>Caller note</th><th style="width:70px">Given</th><th style="width:80px"></th></tr></thead><tbody>
+   ${qs.map(q=>`<tr data-c="${q.id}"><td><b>${esc(q.lq)}</b></td><td>${esc(q.scene)}</td><td>${esc(q.rehNote)}</td><td>${esc(q.rehTo.join(', '))}</td><td>${esc(q.callerNote)}</td>
+     <td>${q.rehNote?`<input type="checkbox" data-given ${q.rehGiven?'checked':''} aria-label="Given">`:''}</td><td><button class="ghost" data-act="goto">Open</button></td></tr>`).join('')}</tbody></table>`
+   :'<div class="empty">No notes yet. Add rehearsal and caller notes from a cue\'s panel on the cue sheet.</div>'}`;
+}
+/* ---------- print ---------- */
+function printView(){
+  printSel ||= new Set(show.spots.map(p=>p.id));
+  return `<div class="view"><div class="printctl"><b>Sheets for</b>${show.spots.map(p=>`<label class="checks"><input type="checkbox" data-ps="${p.id}" ${printSel.has(p.id)?'checked':''}>${esc(p.name)}</label>`).join('')}
+   <select id="pmode"><option value="each" ${printMode==='each'?'selected':''}>One sheet per spot</option><option value="master" ${printMode==='master'?'selected':''}>Master sheet, spots side by side</option></select>
+   <select id="playout" aria-label="Sheet layout"><option value="modern" ${printLayout==='modern'?'selected':''}>Layout: Clean</option><option value="classic" ${printLayout==='classic'?'selected':''}>Layout: Classic (FileMaker style)</option></select>
+   <label class="checks"><input type="checkbox" id="ponoff" ${printOnOff?'checked':''}> Pick ups and outs only (hide level, size and color changes while a spot is up)</label>
+   <span class="sp"></span><button class="pri" data-act="print">Print</button><button data-act="dlSheet">Save as HTML</button></div>
+   <div class="preview">${sheetsHTML()}</div></div>`;
+}
+function colorName(sp, v){ v=(v||'').trim(); if(!/^\d+(\s*\+\s*\d+)*$/.test(v)) return v;
+  const names = v.split('+').map(n=>sp.frames[+n-1]).filter(Boolean); return names.length ? `${v} (${names.join(' + ')})` : v; }
+const colorEntry = n => show.colors.find(c=>c.name.toLowerCase()===String(n||'').trim().toLowerCase());
+function gelHexes(sp, v){ v=(v||'').trim(); if(!v) return [];
+  const names = /^\d+(\s*\+\s*\d+)*$/.test(v) ? v.split('+').map(n=>sp.frames[+n-1]).filter(Boolean) : [v];
+  return names.map(n=>colorEntry(n)?.hex).filter(Boolean); }
+function gelBg(hexes){ return !hexes.length ? '' : hexes.length===1 ? hexes[0] : `linear-gradient(90deg,${hexes.join(',')})`; }
+function inkFor(hexes){ if(!hexes.length) return '#111'; const lum = hexes.map(h=>{ const n=parseInt(h.slice(1),16), r=(n>>16)&255, g=(n>>8)&255, b=n&255; return .2126*r+.7152*g+.0722*b; }); return lum.reduce((a,b)=>a+b,0)/lum.length < 140 ? '#fff' : '#111'; }
+const okHex = h => /^#[0-9a-f]{6}$/i.test(h||'');
+function sheetHead(title, spots){
+  const m = show.meta, sp = spots.length===1 ? spots[0] : null;
+  const crew = [m.ld&&'LD: '+m.ld, m.ald&&'ALD: '+m.ald].filter(Boolean).join(' · ');
+  const frames = sp ? sp.frames.map((f,i)=>f?`${i+1}: ${esc(f)}`:'').filter(Boolean).join(' &nbsp; ') : '';
+  return `<div class="sh"><h1>Followspot Cue Sheet – ${esc(title)}</h1><div class="sub">${esc(m.title||'Untitled show')}${m.venue?' | '+esc(m.venue):''}${crew?' | '+esc(crew):''}${m.sheetsFrom?' | Sheets from: '+esc(m.sheetsFrom):''}</div></div>
+   <div class="meta"><div class="legend">${frames?`<span><b>Frames</b> ${frames}</span>`:''}<span><b>Sizes</b> ${show.sizes.filter(s=>s.code).map(s=>`${esc(s.code)} = ${esc(s.desc)}`).join(' · ')}</span></div>
+   <div class="who">${spots.map(p=>`${esc(p.operator||p.name)}${p.location?' – '+esc(p.location):''}${p.channel?` <i>– Ch: ${esc(p.channel)}</i>`:''}`).join('<br>')}</div></div>`;
+}
+const SHEET_ICON = {
+  up:'<path d="M12 2l9 10h-5v10H8V12H3z" fill="#2ee06a" stroke="#0b6b2c" stroke-width="1.3"/>',
+  off:'<path d="M5 3l7 7 7-7 2.5 2.5-7 7 7 7L19 22l-7-7-7 7-2.5-2.5 7-7-7-7z" fill="#e8261e"/>',
+  down:'<path d="M12 22L3 12h5V2h8v10h5z" fill="#ff8a7a" stroke="#a3221a" stroke-width="1.3"/>',
+  warn:'<path d="M12 2.5L22.5 21h-21z" fill="#ffd21f" stroke="#111" stroke-width="1.3"/><path d="M11 9h2l-.3 6h-1.4zM11 16.5h2v2h-2z" fill="#111"/>',
+  iris:'<circle cx="12" cy="12" r="8.5" fill="none" stroke="#8e44ad" stroke-width="3.5"/>',
+  hold:'<path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z" fill="#c0392b"/>',
+  move:'<path d="M1 12l7-7v4h8V5l7 7-7 7v-4H8v4z" fill="#2563eb"/>',
+  color:'<circle cx="12" cy="12" r="9" fill="#ffb21f" stroke="#7a4b00" stroke-width="1.3"/>'};
+const sheetIcon = (c, d) => { const k = /^bump (up|out|dn|down)/i.test(c.action||'') ? 'warn' : isOff(c) ? 'off' : ({up:'up',down:'down',iris:'iris',hold:'hold',move:'move',color:'color'}[d.cat] || 'warn');
+  return `<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">${SHEET_ICON[k]}</svg>`; };
+function sheetsHTML(){
+  const spots = show.spots.filter(p=>printSel?.has(p.id) ?? true); if(!spots.length) return '<div class="empty">Pick at least one spot.</div>';
+  const D = derive(), date = new Date().toLocaleString([], {dateStyle:'medium', timeStyle:'short'});
+  const foot = `<div class="foot"><span>Printed ${esc(date)}</span><span>${esc(show.meta.title||'')}</span></div>`;
+  const tr = (v, t) => v ? esc(v) : t ? `<span class="tr">${esc(t)}</span>` : '';
+  const shown = (q,p) => { const c = q.cells[p.id], d = D[q.id][p.id]; return hasAny(c) && (!printOnOff || d.starting || d.ending); };
+  const cellTds = (q,p,first) => { const c = q.cells[p.id]||{}, d = D[q.id][p.id];
+    if (!shown(q,p)) return `<td class="ac${first?'':' sep'}"></td><td></td><td></td><td></td><td></td><td></td><td></td>`;
+    return `<td class="ac${first?'':' sep'}">${sheetIcon(c,d)}${esc(c.action)}</td><td class="chr">${tr(c.character, d.tc)}</td><td class="sz">${tr(c.size, d.ts)}</td><td class="c">${tr(c.frame, d.tf)}</td>`+
+      `<td class="int">${esc(c.intensity)}</td><td class="tm">${esc(c.time)}</td><td class="nt">${c.location?`<b>${esc(c.location)}</b>`:''}${esc(c.note)}</td>`; };
+  const colsFor = n => { const w = x => (x/n).toFixed(2)+'%'; return `<col style="width:${n>1?96:120}px">` + Array(n).fill(`<col style="width:${n>1?46:58}px"><col style="width:${w(18)}"><col style="width:${w(6)}"><col style="width:${w(13)}"><col style="width:${w(7)}"><col style="width:${w(6)}"><col>`).join(''); };
+  const head = n => `<tr><th>CUE #</th>${Array(n).fill('<th>ACTION</th><th style="text-align:left">CHARACTER</th><th>SIZE</th><th>COLOR</th><th style="text-align:right">INT</th><th style="text-align:right">TIME</th><th style="text-align:left">LOCATION / NOTE</th>').join('')}</tr>`;
+  const body = (ps) => { let prev=null, ncols = ps.length*7+1;
+    const lastCol = {};
+    return show.cues.map((q,i)=>{ if(!ps.some(p=>shown(q,p))) return '';
+      let h=''; if(q.scene && q.scene!==prev) h+=`<tr class="sc"><td colspan="${ncols}">${esc(q.scene)}</td></tr>`; prev=q.scene;
+      for (const p of ps){ if (!shown(q,p)) continue; const c=q.cells[p.id]||{}, col = (c.frame||D[q.id][p.id].tf||'').trim(); if (!col || col===lastCol[p.id]){ lastCol[p.id] = col; continue; } lastCol[p.id] = col;
+        const hx = gelHexes(p,col).filter(okHex);
+        h+=`<tr class="cc"><td colspan="${ncols}" style="${hx.length?`background:${gelBg(hx)};color:${inkFor(hx)}`:''}">Color change: ${ps.length>1?esc(p.name)+': ':''}${esc(colorName(p,col))}</td></tr>`; }
+      const off = ps.every(p=>{ const c=q.cells[p.id]; return !shown(q,p) || isOff(c); });
+      return h + `<tr class="${off?'off':''}"><td class="lq"><b>${esc(q.lq)}</b>${q.label?`<small>${esc(q.label)}</small>`:''}</td>${ps.map((p,j)=>cellTds(q,p,j===0)).join('')}</tr>`; }).join(''); };
+  if (printLayout==='classic') return classicSheets(spots, D, shown, date);
+  if (printMode==='master' && spots.length>1){
+    const per = 2, groups = []; for(let i=0;i<spots.length;i+=per) groups.push(spots.slice(i,i+per));
+    return groups.map(g=>`<div class="sheet wide">${sheetHead(g.map(p=>p.name).join(' + '), g)}<table><colgroup>${colsFor(g.length)}</colgroup><thead>${head(g.length)}</thead><tbody>${body(g)}</tbody>${tfoot(colsFor(g.length), foot)}</table></div>`).join('') + `<div class="pfoot">${foot}</div>`;
+  }
+  return spots.map(p=>`<div class="sheet">${sheetHead(p.name, [p])}<table><colgroup>${colsFor(1)}</colgroup><thead>${head(1)}</thead><tbody>${body([p])}</tbody>${tfoot(colsFor(1), foot)}</table></div>`).join('') + `<div class="pfoot">${foot}</div>`;
+}
+function classicSheets(spots, D, shown, date){
+  const SN = spotNums();
+  const m = show.meta;
+  const headFor = (title, ps) => { const sp = ps[0];
+    return `<div class="ch3"><div><div class="ct">${esc(m.title||'Untitled show')}</div><div class="cw">${esc(m.venue)}${m.ld?'<br>LD: '+esc(m.ld):''}${m.ald?'<br>ALD: '+esc(m.ald):''}</div>
+      ${ps.map(p=>`<div class="cop"><b>OPERATOR${ps.length>1?' · '+esc(p.name.toUpperCase()):''}:</b>${esc(p.operator)}${p.channel?' · Ch '+esc(p.channel):''}</div>`).join('')}</div>
+      <div class="cmid"><div class="s">${esc(title)}</div><div class="k">FOLLOWSPOT CUE SHEET</div></div>
+      <div class="cleg"><div class="lb">COLOR<br>FRAMES</div><div>${sp.frames.map((f,i)=>f?`${i+1}: ${esc(f)}`:'').filter(Boolean).join('<br>')||'—'}</div>
+        <div><span class="lb" style="display:inline-block;margin-right:6px">IRIS<br>SIZES</span><span style="display:inline-block;vertical-align:top">${show.sizes.filter(z=>z.code).map(z=>`${esc(z.code)}: ${esc(z.desc).toUpperCase()}`).join('<br>')}</span></div>
+        ${m.sheetsFrom?`<div class="sfrom">SHEETS FROM:<br><b>${esc(m.sheetsFrom)}</b></div>`:''}</div></div>`; };
+  const cols = n => `<col style="width:${n>1?58:66}px">` + Array(n).fill(`<col style="width:${(10/n).toFixed(1)}%"><col style="width:${(6/n).toFixed(1)}%"><col style="width:${(16/n).toFixed(1)}%"><col style="width:${(7/n).toFixed(1)}%"><col style="width:${(6/n).toFixed(1)}%"><col style="width:${(5.5/n).toFixed(1)}%"><col style="width:${(14/n).toFixed(1)}%"><col>`).join('');
+  const head = n => `<tr><th>LQ</th>${Array(n).fill('<th>ACTION</th><th>INT</th><th>CHARACTER</th><th>FRAME</th><th>SIZE</th><th>TIME</th><th>LOCATION</th><th>NOTE</th>').join('')}</tr>`;
+  const body = ps => { let prev = null; const last = {}, n = ps.length*8+1;
+    return show.cues.map((q,i)=>{ if (!ps.some(p=>shown(q,p))) return '';
+      let h = ''; if (q.scene && q.scene!==prev) h += `<tr class="sc"><td colspan="${n}">${esc(q.scene)}</td></tr>`; prev = q.scene;
+      return h + `<tr><td class="lq">${esc(q.lq)}<small>${SN[q.id]||''}</small></td>` + ps.map((p,j)=>{ const c = q.cells[p.id]||{}, d = D[q.id][p.id], sep = j ? ' sep' : '';
+        if (!shown(q,p)) return `<td class="ac${sep}"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>`;
+        const fr = (c.frame||'').trim(), al = fr && fr !== last[p.id]; if (fr) last[p.id] = fr;
+        return `<td class="ac${sep}${/^bump (out|dn)/i.test(c.action||'')?' bo':''}">${c.action?icon(d.cat,22,isBump(c.action))+'<br>':''}${esc(c.action)}</td><td>${esc(c.intensity)}</td><td class="chr">${esc(c.character)}</td><td class="fr${al?' al':''}">${esc(c.frame)}</td><td>${esc(c.size)}</td><td>${esc(c.time)}</td><td class="lo">${esc(c.location)}</td><td class="nt">${esc(c.note)}</td>`; }).join('') + '</tr>'; }).join(''); };
+  const foot = `<div class="foot"><span>${esc(date)}</span><span>${esc(m.title||'')}</span></div>`;
+  if (printMode==='master' && spots.length>1){ const groups = []; for (let i=0;i<spots.length;i+=2) groups.push(spots.slice(i,i+2));
+    return groups.map(g=>`<div class="sheet classic wide">${headFor('MASTER', g)}<table><colgroup>${cols(g.length)}</colgroup><thead>${head(g.length)}</thead><tbody>${body(g)}</tbody>${tfoot(cols(g.length), foot)}</table></div>`).join('') + `<div class="pfoot">${foot}</div>`; }
+  return spots.map(p=>`<div class="sheet classic">${headFor(p.name.toUpperCase(), [p])}<table><colgroup>${cols(1)}</colgroup><thead>${head(1)}</thead><tbody>${body([p])}</tbody>${tfoot(cols(1), foot)}</table></div>`).join('') + `<div class="pfoot">${foot}</div>`;
+}
+
+const tfoot = (cols, foot) => `<tfoot><tr><td class="tf" colspan="${(cols.match(/<col\b/g)||[]).length}">${foot}</td></tr></tfoot>`;
+const pageCSS = () => `@page{size:letter ${printMode==='master'?'landscape':'portrait'};margin:.35in}`;
+function sheetCSS(){ const t = document.querySelector('style').textContent; return t.slice(t.indexOf('/*SHEETCSS_START*/')+18, t.indexOf('/*SHEETCSS_END*/')); }
+
+/* ===== Eos USITT ASCII parser (streams the file; keeps only what the importer needs) ===== */
+async function* eosLines(file, onProgress){
+  const reader = file.stream().pipeThrough(new TextDecoderStream('utf-8')).getReader();
+  let buf = '', read = 0, total = file.size || 1, last = 0;
+  for (;;){
+    const {value, done} = await reader.read();
+    if (done) break;
+    read += value.length; buf += value;
+    let i, start = 0;
+    while ((i = buf.indexOf('\n', start)) >= 0){ yield buf.slice(start, i).replace(/\r$/, ''); start = i + 1; }
+    buf = buf.slice(start);
+    if (onProgress && read - last > 1e6){ last = read; onProgress(Math.min(.99, read/total)); await new Promise(r=>setTimeout(r)); }
+  }
+  if (buf) yield buf;
+  onProgress && onProgress(1);
+}
+/* Quick scan: patch and cue lists only. Stops at the first cue. */
+async function eosScan(file){
+  const patches = [], lists = []; let cur = null, title = '';
+  for await (const line of eosLines(file)){
+    if (!line || line[0]==='!') continue;
+    if (line[0] !== ' ' && line[0] !== '\t'){
+      const t = line.trim().split(/\s+/); cur = null;
+      if (t[0]==='$Patch'){ cur = {chan:t[1], pers:'', label:'', op:'', gel:''}; patches.push(cur); }
+      else if (t[0]==='$CueList'){ cur = {list:t[1], label:''}; lists.push(cur); }
+      else if (t[0]==='$$Title') title = line.slice(7).trim();
+      else if (t[0]==='Cue' && lists.length) break;
+      continue;
+    }
+    if (!cur) continue;
+    const m = line.trim().match(/^(\S+)\s*(.*)$/); if (!m) continue;
+    if (cur.chan){ if (m[1]==='$$Pers') cur.pers = m[2]; else if (m[1]==='Text') cur.label = m[2]; else if (m[1]==='$$Text10') cur.op = m[2]; else if (m[1]==='$$TextGel') cur.gel = m[2]; }
+    else if (m[1]==='Text') cur.label = m[2];
+  }
+  const seen = new Set(); // multi-part patches repeat a channel
+  return {title, lists, patches: patches.filter(p=>!seen.has(p.chan) && seen.add(p.chan))};
+}
+/* Full parse for the chosen channels. Values are kept raw; decoding happens at import. */
+async function eosParse(file, chans, onProgress){
+  const want = new Set(chans.map(String));
+  const out = {paramTypes:{}, palettes:{IP:{},FP:{},CP:{},BP:{},PR:{}}, cues:[]};
+  const palKind = {'$IntensPalette':'IP','$FocusPalette':'FP','$ColorPalette':'CP','$BeamPalette':'BP'};
+  let cur = null, list = '1', scene = '';
+  for await (const line of eosLines(file, onProgress)){
+    if (!line || line[0]==='!') continue;
+    if (line[0] !== ' ' && line[0] !== '\t'){
+      const t = line.trim().split(/\s+/); cur = null;
+      if (t[0]==='Cue'){ cur = {type:'cue', num:t[1], list:t[2]||list, label:'', scene:'', up:'', down:'', params:{}, move:{}, time:{}, part:{up:'',down:''}}; out.cues.push(cur); }
+      else if (t[0]==='$CueList'){ list = t[1]; }
+      else if (palKind[t[0]]){ cur = {type:'pal', label:'', params:{}}; out.palettes[palKind[t[0]]][t[1]] = cur; }
+      else if (t[0]==='$ParamType'){ out.paramTypes[t[1]] = {cat:+t[2], name:t.slice(3).join(' ')}; }
+      continue;
+    }
+    if (!cur) continue;
+    const s = line.trim(), sp = s.indexOf(' '), key = sp<0 ? s : s.slice(0,sp), rest = sp<0 ? '' : s.slice(sp+1).trim();
+    if (key==='Text') { if (!cur.label) cur.label = rest; }
+    else if (key==='$$Param'){
+      const tok = rest.split(/\s+/), ch = tok[0]; if (!want.has(ch)) continue;
+      const p = cur.params[ch] ||= {}; if (cur.type==='cue' && !cur.time[ch]) cur.time[ch] = {...cur.part};
+      for (let i=1;i<tok.length;i++){ const at = tok[i].indexOf('@'); if (at>0) p[tok[i].slice(0,at)] = tok[i].slice(at+1); }
+    }
+    else if (cur.type!=='cue') continue;
+    else if (key==='$$SceneText') cur.scene = rest;
+    else if (key==='Part') cur.part = {up:'', down:''};
+    else if (key==='Up'){ const v = rest.split(/\s+/)[0]; cur.part.up = v; if (!cur.up) cur.up = v; }
+    else if (key==='Down'){ const v = rest.split(/\s+/)[0]; cur.part.down = v; if (!cur.down) cur.down = v; }
+    else if (key==='$$ChanMove'){
+      for (const tk of rest.split(/\s+/)){ const at = tk.indexOf('@'), ch = tk.slice(0,at); if (at>0 && want.has(ch)){ cur.move[ch] = tk.slice(at+1); if (!cur.time[ch]) cur.time[ch] = {...cur.part}; } }
+    }
+  }
+  out.cues = out.cues.filter(q => q.list===q.list); // keep all lists; caller filters
+  return out;
+}
+/* Value helpers */
+function eosRef(v){ const m = /^(IP|FP|CP|BP|PR)([\d.]+)/.exec(v||''); return m ? {kind:m[1], num:m[2]} : null; }
+function eosNum(v){
+  if (v==null) return null; if (/^P-?[\d.]+$/.test(v)) return parseFloat(v.slice(1))/100; let s = String(v).replace(/^t/, '');
+  if (s.includes('#')) s = s.slice(s.lastIndexOf('#')+1);
+  if (/^H[0-9a-f]+$/i.test(s)){ const h = s.slice(1); const n = parseInt(h,16); return n / (h.length>2 ? 65535 : 255); }
+  const n = parseFloat(s); if (!isFinite(n)) return null;
+  return n > 255 ? n/65535 : n/255;
+}
+/* Approximate on-screen color for a color palette on one channel: HSI if present, else an emitter mix. */
+const EMITTER = {Red:[255,0,0],Green:[0,255,0],Blue:[0,0,255],Amber:[255,176,0],White:[255,250,240],Cool_White:[225,235,255],Warm_White:[255,214,160],
+  Orange:[255,120,0],Lime:[180,255,0],Royal_Blue:[50,0,255],Mint:[150,255,190],Indigo:[75,0,180],Cyan:[0,255,255],Deep_Red:[200,0,0],Deep_Blue:[0,0,180]};
+function eosPaletteHex(pal, chan, types){
+  const p = pal?.params?.[chan]; if (!p) return '';
+  const byName = {}; for (const [id, v] of Object.entries(p)){ const t = types[id]; if (t && t.cat===3){ const n = eosNum(v); if (n!=null) byName[t.name] = n; } }
+  const toHex = rgb => '#' + rgb.map(x => Math.round(Math.max(0,Math.min(255,x))).toString(16).padStart(2,'0')).join('');
+  if ('Hue' in byName){ const h = byName.Hue*360, s = byName.Saturation ?? 1; const f = k => { const kk = (k + h/60) % 6; return 255*(1 - s*Math.max(0, Math.min(kk, 4-kk, 1))); }; return toHex([f(5), f(3), f(1)]); }
+  if ('Cyan' in byName || 'Magenta' in byName || 'Yellow' in byName){ return toHex([255*(1-(byName.Cyan||0)), 255*(1-(byName.Magenta||0)), 255*(1-(byName.Yellow||0))]); }
+  let r=0,g=0,b=0,any=false;
+  for (const [name, lvl] of Object.entries(byName)){ const e = EMITTER[name]; if (!e) continue; any=true; r+=e[0]*lvl; g+=e[1]*lvl; b+=e[2]*lvl; }
+  if (!any) return ''; const m = Math.max(r,g,b) || 1; return toHex([r/m*255, g/m*255, b/m*255]);
+}
+/* Turn parsed cues into per-spot cue rows. map: field -> 'cat:2' | 'cat:4,5,6' | 'pid:59175' | '' */
+function eosParamsSeen(parsed, chans){
+  const ids = new Set(); for (const q of parsed.cues) for (const ch of chans) for (const id of Object.keys(q.params[ch]||{})) ids.add(id);
+  return [...ids].map(id => ({id, ...(parsed.paramTypes[id] || {cat:0, name:'Param '+id})})).sort((a,b)=>a.cat-b.cat || a.name.localeCompare(b.name));
+}
+function eosBuild(parsed, opt){
+  const {chans, map, lists, rawColor = 'Manual'} = opt, T = parsed.paramTypes, P = parsed.palettes;
+  const pick = (params, rule) => { if (!rule || !params) return undefined;
+    const [k, v] = rule.split(':'), set = new Set(v.split(','));
+    const ids = Object.keys(params).filter(id => k==='pid' ? set.has(id) : set.has(String(T[id]?.cat)));
+    if (!ids.length) return undefined; const ref = ids.map(id=>params[id]).find(x=>eosRef(x)); return ref ?? params[ids[0]]; };
+  const label = (v, field, q, ch) => { const r = eosRef(v); if (r) { const pal = P[r.kind]?.[r.num]; return pal?.label || `${r.kind} ${r.num}`; } return field==='color' ? (q.hs?.[ch] || rawColor) : ''; };
+  const secs = t => !t ? '' : /^[\d.]+$/.test(t) ? t+'s' : t;
+  const state = Object.fromEntries(chans.map(c=>[c,{lvl:0, character:'', color:'', size:''}]));
+  const cues = [], usedColors = new Map(), lastScene = {v:''};
+  for (const q of parsed.cues){
+    if (lists && !lists.includes(q.list)) continue;
+    if (q.scene) lastScene.v = q.scene;
+    const row = {list:q.list, num:q.num, label:q.label, scene:lastScene.v, cells:{}};
+    for (const ch of chans){
+      const s = state[ch], prm = q.params[ch], prev = {...s};
+      let lvl = null;
+      if (prm && prm['1'] != null){ const r = eosRef(prm['1']); lvl = r ? eosNum(P.IP[r.num]?.params?.[ch]?.['1']) : eosNum(prm['1']); }
+      else if (q.move[ch] != null) lvl = eosNum(q.move[ch]);
+      for (const f of ['character','color','size']){ const v = pick(prm, map[f]); if (v !== undefined){ s[f] = label(v, f, q, ch);
+        if (f==='color'){ const r = eosRef(v); if (r && r.kind==='CP' && P.CP[r.num] && !usedColors.has(s.color)) usedColors.set(s.color, eosPaletteHex(P.CP[r.num], ch, T));
+          else if (!r && q.hs?.[ch] && !usedColors.has(s.color)){ const [h, sa] = q.hs[ch].split('/').map(parseFloat); usedColors.set(s.color, eosPaletteHex({params:{[ch]:{h:'P'+(h/360*100), s:'P'+sa}}}, ch, {h:{cat:3,name:'Hue'}, s:{cat:3,name:'Saturation'}})); } } } }
+      if (lvl != null && Math.round(lvl*100) === 0) lvl = 0;
+      if (lvl != null) s.lvl = lvl;
+      const lvlMoved = lvl != null && Math.round(lvl*100) !== Math.round(prev.lvl*100);
+      const changedWhileOn = prev.lvl > 0 && s.lvl > 0 && ['character','color','size'].some(f => s[f] !== prev[f]);
+      const onOff = (s.lvl > 0) !== (prev.lvl > 0);
+      if (!onOff && !(opt.whileOn && (lvlMoved || changedWhileOn))) continue;
+      const on = s.lvl > 0, wasOn = prev.lvl > 0, up = s.lvl >= prev.lvl, tm = {up: q.time[ch]?.up || q.up, down: q.time[ch]?.down || q.down}, time = secs(up ? (tm.up || tm.down) : (tm.down || tm.up)), zero = /^0(\.0*)?s?$/.test(time);
+      let action = '';
+      if (on && !wasOn) action = zero ? 'Bump Up' : 'Pick Up';
+      else if (!on && wasOn) action = zero ? 'Bump Out' : 'Fade Out';
+      else if (on && lvlMoved) action = zero ? (up ? 'Bump Up' : 'Bump Dn') : (up ? 'Fade Up' : 'Fade Down');
+      else if (on && s.character !== prev.character) action = 'Swap to';
+      else if (on && s.color !== prev.color) action = 'Change Color';
+      else if (on && s.size !== prev.size) action = 'Iris to ' + s.size;
+      row.cells[ch] = {action, intensity: Math.round(s.lvl*100)+'%', time, character: s.character, frame: s.color, size: s.size, location:'', note:''};
+    }
+    cues.push(row);
+  }
+  return {cues, colors:[...usedColors].map(([name,hex])=>({name,hex}))};
+}
+
+/* ===== Eos CSV export parser (File > Export > CSV). Produces the same shape as eosParse. ===== */
+function csvSplit(line){
+  if (line.indexOf('"') < 0) return line.split(',');
+  const out = []; let cur = '', q = false;
+  for (let i=0;i<line.length;i++){ const c = line[i];
+    if (q){ if (c==='"'){ if (line[i+1]==='"'){ cur+='"'; i++; } else q = false; } else cur += c; }
+    else if (c==='"') q = true; else if (c===','){ out.push(cur); cur=''; } else cur += c; }
+  out.push(cur); return out;
+}
+async function eosIsCSV(file){ const head = await file.slice(0, 64).text(); return /^﻿?START_[A-Z]+/.test(head); }
+/* The patch, targets and fixtures sit at the end of the file, so the scan reads only the tail. */
+async function csvTail(file, marker){
+  for (let n = 4e6; ; n *= 2){ const start = Math.max(0, file.size - n), text = await file.slice(start).text();
+    const i = text.indexOf(marker); if (i >= 0) return text.slice(i); if (start === 0) return ''; }
+}
+function csvSections(text){ const sec = {}; let name = null, head = null;
+  for (const raw of text.split('\n')){ const line = raw.replace(/\r$/, ''); if (!line) continue;
+    if (line.startsWith('START_')){ name = line.slice(6).replace(/,+$/,''); sec[name] = []; head = null; continue; }
+    if (line.startsWith('END_')){ name = null; continue; }
+    if (!name) continue; const f = csvSplit(line); if (!head){ head = f; continue; }
+    sec[name].push(Object.fromEntries(head.map((h,i)=>[h, f[i] ?? '']))); }
+  return sec; }
+async function csvScan(file){
+  const sec = csvSections(await csvTail(file, 'START_TARGETS'));
+  const lists = [], ls = new Set(); for (const r of sec.TARGETS||[]) if (r.TARGET_TYPE_AS_TEXT==='Cue_List' && !ls.has(r.TARGET_ID)){ ls.add(r.TARGET_ID); lists.push({list:r.TARGET_ID, label:r.LABEL}); }
+  const seen = new Set(), patches = [];
+  for (const r of sec.CHANNELS||[]){ if (seen.has(r.CHANNEL)) continue; seen.add(r.CHANNEL);
+    patches.push({chan:r.CHANNEL, pers:r.FIXTURE_TYPE, label:r.LABEL, op:r.TEXT10, gel:r.GEL}); }
+  return {title: lists[0]?.label || '', lists, patches, fmt:'csv'};
+}
+const CSV_KIND = {Intensity_Palette:'IP', Focus_Palette:'FP', Color_Palette:'CP', Beam_Palette:'BP', Preset:'PR'};
+const CSV_REF_LIST = {'1':'IP','2':'FP','3':'CP','4':'BP'};
+async function csvParse(file, chans, onProgress){
+  const want = new Set(chans.map(String));
+  const out = {paramTypes:{}, palettes:{IP:{},FP:{},CP:{},BP:{},PR:{}}, cues:[], fmt:'csv'};
+  const cueLv = new Map(); let inLevels = false;
+  for await (const line of eosLines(file, onProgress)){
+    if (line.startsWith('START_LEVELS')){ inLevels = true; continue; }
+    if (line.startsWith('END_LEVELS')) break;
+    if (!inLevels) continue;
+    const f = line.indexOf('"') < 0 ? line.split(',') : csvSplit(line);
+    if (!want.has(f[5])) continue;
+    const type = f[1], pid = f[6], ch = f[5];
+    if (!out.paramTypes[pid]) out.paramTypes[pid] = {cat:0, name:f[7]};
+    const refKind = f[10]==='Preset' ? 'PR' : f[10] && f[10].endsWith('_Palette') ? (CSV_REF_LIST[f[11]] || CSV_KIND[f[10]]) : '';
+    let val = f[8]; const num = parseFloat(val);
+    const enc = refKind ? refKind + f[12] : isFinite(num) ? 'P' + (pid==='7' ? num/360*100 : num) : val;
+    if (type==='Cue'){
+      const key = f[2]+'/'+f[3]; let c = cueLv.get(key); if (!c) cueLv.set(key, c = {params:{}, part:{}, fade:{}, hs:{}});
+      (c.params[ch] ||= {})[pid] = enc;
+      if (pid==='1' || !(ch in c.part)) c.part[ch] = f[4];
+      if (pid==='1' && f[13]) c.fade[ch] = f[13];
+      if (!refKind && (pid==='7' || pid==='8')) (c.hs[ch] ||= {})[pid] = val;
+    } else if (CSV_KIND[type]){
+      const pal = out.palettes[CSV_KIND[type]][f[3]] ||= {label:'', params:{}};
+      (pal.params[ch] ||= {})[pid] = isFinite(num) ? 'P' + (pid==='7' ? num/360*100 : num) : val;
+    }
+  }
+  const sec = csvSections(await csvTail(file, 'START_TARGETS'));
+  for (const r of sec.FIXTURES||[]){ const t = out.paramTypes[r.PARAMETER_TYPE]; if (t) t.cat = +r.PARAMETER_CATEGORY; }
+  const parts = new Map();
+  for (const r of sec.TARGETS||[]){
+    const kind = CSV_KIND[r.TARGET_TYPE_AS_TEXT];
+    if (kind){ (out.palettes[kind][r.TARGET_ID] ||= {label:'', params:{}}).label = r.LABEL; continue; }
+    if (r.TARGET_TYPE_AS_TEXT!=='Cue') continue;
+    const key = r.TARGET_LIST_NUMBER+'/'+r.TARGET_ID;
+    if (r.PART_NUMBER){ parts.set(key+'#'+r.PART_NUMBER, {up:r.TIME_DATA, down:r.DOWN_TIME || r.TIME_DATA}); continue; }
+    const lv = cueLv.get(key) || {params:{}, part:{}, fade:{}, hs:{}};
+    const q = {type:'cue', num:r.TARGET_ID, list:r.TARGET_LIST_NUMBER, label:r.LABEL, scene:r.SCENE_TEXT, up:r.TIME_DATA, down:r.DOWN_TIME || r.TIME_DATA, params:lv.params, move:{}, time:{}, hs:{}, _parts:lv.part, _fade:lv.fade};
+    for (const [ch, h] of Object.entries(lv.hs)) if (h['7'] && h['8']) q.hs[ch] = `${h['7']} / ${h['8']}`;
+    out.cues.push(q);
+  }
+  for (const q of out.cues){
+    for (const ch of Object.keys(q.params)){
+      const p = q._parts[ch] ? parts.get(q.list+'/'+q.num+'#'+q._parts[ch]) : null;
+      q.time[ch] = q._fade[ch] ? {up:q._fade[ch], down:q._fade[ch]} : p ? {...p} : {up:q.up, down:q.down};
+    }
+    delete q._parts; delete q._fade;
+  }
+  return out;
+}
+
+/* ---------- Eos import ---------- */
+const EI = {file:null, scan:null, parsed:null, busy:0, sel:{}, extra:'', list:'', mode:'merge', map:null, whileOn:false, allCues:false, rawColor:'Manual'};
+const isSpotPatch = p => /follow|spot/i.test(p.pers + ' ' + p.label) && !/^\[/.test(p.label);
+async function eiChoose(f){
+  if (!f) return; EI.file = f; EI.scan = null; EI.parsed = null; EI.busy = 0.01; render();
+  try { EI.scan = await eosIsCSV(f) ? await csvScan(f) : await eosScan(f); } catch(e){ EI.busy = 0; toast('Could not read that file: '+e.message); render(); return; }
+  EI.busy = 0;
+  if (!EI.scan.patches.length && !EI.scan.lists.length){ EI.scan = null; toast('That does not look like an Eos ASCII or CSV export.'); render(); return; }
+  const saved = show.eos?.chans || {}; EI.sel = {};
+  const taken = new Set(), free = () => show.spots.find(s=>!s.channel && !taken.has(s.id) && !show.cues.some(q=>hasAny(q.cells[s.id])));
+  for (const p of EI.scan.patches){ const sp = show.spots.find(s=>s.channel===p.chan);
+    const pick = saved[p.chan] && show.spots.some(s=>s.id===saved[p.chan]) ? saved[p.chan] : sp ? sp.id : (/follow/i.test(p.pers) && isSpotPatch(p) && Object.keys(EI.sel).length < 8) ? (free()?.id || 'new') : '';
+    if (pick){ EI.sel[p.chan] = pick; if (pick!=='new') taken.add(pick); } }
+  EI.list = show.eos?.list && EI.scan.lists.some(l=>l.list===show.eos.list) ? show.eos.list : (EI.scan.lists[0]?.list || '');
+  EI.map = show.eos?.map || null; EI.whileOn = !!show.eos?.whileOn; EI.mode = show.cues.some(q=>Object.values(q.cells).some(hasAny)) ? 'merge' : 'replace';
+  render();
+}
+async function eiRead(){
+  const chans = Object.keys(EI.sel); if (!chans.length){ toast('Pick at least one followspot channel.'); return; }
+  EI.busy = 0.01; render();
+  try { EI.parsed = await (EI.scan.fmt==='csv' ? csvParse : eosParse)(EI.file, chans, f=>{ EI.busy = Math.max(.01,f); const b = main.querySelector('.ei-bar i'); if (b) b.style.width = Math.round(f*100)+'%'; }); }
+  catch(e){ toast('Read failed: '+e.message); }
+  EI.busy = 0; EI.mode = show.cues.some(q=>Object.values(q.cells).some(hasAny)) ? 'merge' : 'replace';
+  if (EI.parsed && !EI.map){ const seen = eosParamsSeen(EI.parsed, chans), has = c => seen.some(p=>p.cat===c);
+    EI.map = {character: has(2)?'cat:2':'', color: has(3)?'cat:3':'', size: (has(4)||has(5)||has(6))?'cat:4,5,6':''}; }
+  render();
+}
+function eiResult(){
+  const chans = Object.keys(EI.sel);
+  return eosBuild(EI.parsed, {chans, map:EI.map, lists:[EI.list], whileOn:EI.whileOn, rawColor:EI.rawColor});
+}
+const eiLQ = q => (EI.scan.lists.length>1 ? q.list+'/' : '') + q.num;
+function importView(){
+  const s = EI.scan;
+  let h = `<h1 class="vt">Import from Eos</h1><p class="hint">Reads an Eos export: CSV (File › Export › CSV, recommended, it includes cue parts and hue/sat) or USITT ASCII. Large files are fine. Your show file is not changed until you press Import.</p>
+   <div class="btnrow" style="align-items:center;margin:12px 0"><button class="pri" data-act="eiPick">${EI.file?'Choose a different file…':'Choose .csv or .asc file…'}</button>
+   ${EI.file?`<span><b>${esc(EI.file.name)}</b> <span class="hint">${(EI.file.size/1048576).toFixed(1)} MB${EI.scan?' · '+(EI.scan.fmt==='csv'?'CSV':'ASCII'):''}</span></span>`:'<span class="hint">or drop the file anywhere on this page</span>'}</div>`;
+  if (EI.busy) h += `<div class="ei-bar"><i style="width:${Math.round(EI.busy*100)}%"></i></div><p class="hint">Reading…</p>`;
+  if (!s) return h;
+  const spotOpts = (cur) => `<option value="">Skip</option><option value="new" ${cur==='new'?'selected':''}>New spot</option>${show.spots.map(p=>`<option value="${p.id}" ${cur===p.id?'selected':''}>${esc(p.name)}${p.channel?' (ch '+esc(p.channel)+')':''}</option>`).join('')}`;
+  const shown = s.patches.filter(p => isSpotPatch(p) || EI.sel[p.chan]);
+  h += `<h3>1. Followspot channels</h3><p class="hint">Channels whose fixture or label says followspot are listed. Add any other channel by number.</p>
+   <table class="list" style="max-width:900px"><thead><tr><th style="width:80px">Channel</th><th>Label</th><th>Fixture</th><th>Operator (Text 10)</th><th style="width:200px">Goes to</th></tr></thead><tbody>
+   ${shown.map(p=>`<tr><td><b>${esc(p.chan)}</b></td><td>${esc(p.label)}</td><td class="hint">${esc(p.pers)}</td><td>${esc(p.op)}</td><td><select data-eich="${esc(p.chan)}">${spotOpts(EI.sel[p.chan]||'')}</select></td></tr>`).join('')}
+   </tbody></table>
+   <div class="btnrow" style="margin-top:8px;align-items:center"><input id="eiAdd" placeholder="Channel #" style="width:110px"><button data-act="eiAddCh">Add channel</button>
+   ${s.lists.length>1?`<label class="hint" for="eiList" style="margin-left:16px">Cue list</label><select id="eiList">${s.lists.map(l=>`<option value="${esc(l.list)}" ${l.list===EI.list?'selected':''}>${esc(l.list)}${l.label?' · '+esc(l.label):''}</option>`).join('')}</select>`:s.lists[0]?`<span class="hint" style="margin-left:16px">Cue list ${esc(s.lists[0].list)}${s.lists[0].label?' · '+esc(s.lists[0].label):''}</span>`:''}</div>
+   <div class="btnrow" style="margin-top:12px"><button class="pri" data-act="eiRead" ${EI.busy?'disabled':''}>${EI.parsed?'Read cues again':'Read cues'}</button></div>`;
+  if (!EI.parsed) return h;
+  const chans = Object.keys(EI.sel), seen = eosParamsSeen(EI.parsed, chans);
+  const fieldSel = f => `<select data-eimap="${f}"><option value="">Nothing</option>
+     <option value="cat:2" ${EI.map[f]==='cat:2'?'selected':''}>Focus palette (pan, tilt, XYZ)</option><option value="cat:3" ${EI.map[f]==='cat:3'?'selected':''}>Color palette</option><option value="cat:4,5,6" ${EI.map[f]==='cat:4,5,6'?'selected':''}>Beam palette (iris, zoom, shutters)</option>
+     <optgroup label="One parameter">${seen.filter(p=>p.id!=='1').map(p=>`<option value="pid:${esc(p.id)}" ${EI.map[f]==='pid:'+p.id?'selected':''}>${esc(p.name.replace(/_/g,' '))}</option>`).join('')}</optgroup></select>`;
+  const r = eiResult(), rows = r.cues.filter(q=>EI.allCues || Object.keys(q.cells).length), nCells = rows.reduce((a,q)=>a+Object.keys(q.cells).length,0);
+  const chName = ch => EI.sel[ch]==='new' ? 'New spot · ch '+ch : (show.spots.find(p=>p.id===EI.sel[ch])?.name || ch);
+  h += `<h3>2. What fills each field</h3><p class="hint">The importer writes the palette name stored in that attribute. Intensity, time, cue number, label and scene come straight from the cue.</p>
+   <div class="formgrid" style="max-width:900px"><label class="f">Character ←${fieldSel('character')}</label><label class="f">Color ←${fieldSel('color')}</label><label class="f">Size ←${fieldSel('size')}</label>
+   <label class="f">Color with no palette shows as<input id="eiRaw" value="${esc(EI.rawColor)}"></label></div>
+   <div class="checks" style="margin-top:10px"><label><input type="checkbox" id="eiWhileOn" ${EI.whileOn?'checked':''}> Also add rows when a spot changes level, character or color while it is up</label>
+   <label><input type="checkbox" id="eiAll" ${EI.allCues?'checked':''}> Include cues where no spot changes</label></div>
+   <h3>3. Preview</h3><p><b>${rows.length}</b> cues, <b>${nCells}</b> spot rows, <b>${r.colors.length}</b> colors from palettes.</p>
+   <div class="scroll" style="max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:8px"><table class="list" style="border:0"><thead><tr><th>Cue</th><th>Label</th><th>Scene</th>${chans.map(ch=>`<th>${esc(chName(ch))}</th>`).join('')}</tr></thead><tbody>
+   ${rows.slice(0,400).map(q=>`<tr><td><b>${esc(eiLQ(q))}</b></td><td>${esc(q.label)}</td><td class="hint">${esc(q.scene)}</td>${chans.map(ch=>{ const c=q.cells[ch]; return `<td>${c?`${esc(c.action)} · ${esc(c.intensity)} · ${esc(c.time)}<br><b>${esc(c.character)}</b> ${esc(c.frame)} ${esc(c.size)}`:''}</td>`; }).join('')}</tr>`).join('')}
+   </tbody></table></div>
+   <h3>4. Import</h3><div class="checks" style="flex-direction:column;align-items:flex-start;gap:6px">
+   <label><input type="radio" name="eimode" value="merge" ${EI.mode==='merge'?'checked':''}> Merge into this show: update cue labels and scenes, add new cues, and fill only empty fields. Everything you typed stays.</label>
+   <label><input type="radio" name="eimode" value="replace" ${EI.mode==='replace'?'checked':''}> Replace the cue sheet with these cues</label></div>
+   <div class="btnrow" style="margin-top:12px"><button class="pri" data-act="eiApply">Import ${rows.length} cues</button></div>`;
+  return h;
+}
+function eiApply(){
+  const r = eiResult(), rows = r.cues.filter(q=>EI.allCues || Object.keys(q.cells).length);
+  const chans = Object.keys(EI.sel), spotFor = {}, pat = Object.fromEntries(EI.scan.patches.map(p=>[p.chan,p]));
+  let added = 0, updated = 0, missing = 0;
+  mutate(()=>{
+    for (const ch of chans){ let sp = show.spots.find(p=>p.id===EI.sel[ch]);
+      if (!sp){ sp = newSpot(show.spots.length+1); show.spots.push(sp); }
+      sp.channel = ch; if (!sp.operator && pat[ch]?.op) sp.operator = pat[ch].op; spotFor[ch] = sp.id; }
+    for (const c of r.colors){ const e = colorEntry(c.name); if (!e) show.colors.push({name:c.name, hex:c.hex, source:'eos'}); else if (c.hex && (e.source==='eos' || !e.hex)){ e.hex = c.hex; e.source = 'eos'; } }
+    for (const q of rows) if (q.scene && !show.scenes.includes(q.scene)) show.scenes.push(q.scene);
+    if (!show.meta.title && EI.scan.lists.find(l=>l.list===EI.list)?.label) show.meta.title = EI.scan.lists.find(l=>l.list===EI.list).label;
+    const toCue = q => { const c = newCue(eiLQ(q)); c.label = q.label; c.scene = q.scene; c.eos = {list:q.list, num:q.num};
+      for (const [ch, cell] of Object.entries(q.cells)) c.cells[spotFor[ch]] = {...cell}; return c; };
+    if (EI.mode==='replace'){ show.cues = rows.map(toCue); added = rows.length; if (!show.cues.length) show.cues.push(newCue()); }
+    else {
+      const key = q => q.eos ? q.eos.list+'/'+q.eos.num : '1/'+String(q.lq).trim();
+      const byKey = new Map(show.cues.map(q=>[key(q), q])), inImport = new Set(rows.map(q=>q.list+'/'+q.num));
+      const numOf = q => parseFloat(String(q.eos?.num ?? q.lq).replace(/^\D+/,'')) ;
+      for (const q of rows){
+        const ex = byKey.get(q.list+'/'+q.num);
+        if (ex){ ex.eos = {list:q.list, num:q.num}; ex.eosMissing = false; if (q.label) ex.label = q.label; if (q.scene && !ex.scene) ex.scene = q.scene;
+          for (const [ch, cell] of Object.entries(q.cells)){ const t = ex.cells[spotFor[ch]] ||= {}; for (const f of CELL_FIELDS) if (!(t[f]||'').trim() && cell[f]) t[f] = cell[f]; }
+          updated++; }
+        else { const c = toCue(q), n = numOf(c); let at = show.cues.length;
+          for (let i=0;i<show.cues.length;i++){ const m = numOf(show.cues[i]); if (isFinite(m) && m > n){ at = i; break; } }
+          show.cues.splice(at, 0, c); byKey.set(key(c), c); added++; }
+      }
+      for (const q of show.cues) if (q.eos && !inImport.has(q.eos.list+'/'+q.eos.num)){ q.eosMissing = true; missing++; }
+      const blank = show.cues.findIndex(q=>!q.lq && !Object.values(q.cells).some(hasAny) && !q.eos); if (blank>=0 && show.cues.length>1) show.cues.splice(blank,1);
+    }
+    show.eos = {chans: Object.fromEntries(chans.map(ch=>[ch, spotFor[ch]])), map: EI.map, whileOn: EI.whileOn, list: EI.list, file: EI.file.name, at: new Date().toISOString()};
+  }, false);
+  for (const ch of chans) EI.sel[ch] = spotFor[ch]; EI.mode = 'merge';
+  selCue = show.cues[0].id; view = 'cues'; render();
+  setBanner(`Imported from ${esc(EI.file.name)}: ${added} cues added${updated?`, ${updated} updated`:''}${missing?`, ${missing} cues no longer in Eos (kept, marked grey)`:''}. Undo reverses the whole import.`);
+}
+
+/* ---------- files ---------- */
+const canFSA = !inFrame && 'showOpenFilePicker' in window;
+function serialize(){ show.formatVersion = FORMAT_VERSION; show.savedBy = 'spotONgo '+APP_VERSION; show.savedAt = new Date().toISOString(); return JSON.stringify(show, null, 1); }
+function safeName(){ return (show.meta.title||'Untitled show').replace(/[\\/:*?"<>|]+/g,'').trim() + EXT; }
+async function loadText(text, name, handle=null){
+  let obj; try { obj = JSON.parse(text); } catch { toast('That file is not a show file.'); return; }
+  if (!obj || typeof obj !== 'object' || !Array.isArray(obj.cues)) { toast('That file is not a show file.'); return; }
+  const r = migrate(obj);
+  show = r.show; fileName = name; fileHandle = handle; dirty = false; isSample = false; readOnly = r.newer; undo = []; redo = [];
+  selCue = show.cues[0]?.id; hidden = new Set(); printSel = null; clearRecovery();
+  setBanner(r.newer ? `This show was saved by a newer version of the app (format v${r.from}). It is open read-only so nothing is lost. Update the app to edit it.`
+    : r.from < FORMAT_VERSION ? `Upgraded this show from format v${r.from} to v${FORMAT_VERSION}. The original file is unchanged until you save.` : '');
+  render(); toast('Opened '+name);
+}
+async function openFile(){
+  if (dirty && !await ask('Discard unsaved changes to this show?','Discard')) return;
+  if (canFSA){ try { const [h] = await showOpenFilePicker({types:[{description:'Show file', accept:{'application/json':[EXT,'.spotshow','.json']}}]}); const f = await h.getFile(); await loadText(await f.text(), f.name, h); } catch(e){ if(e.name!=='AbortError') toast('Could not open: '+e.message); } return; }
+  $('#fileIn').value=''; $('#fileIn').click();
+}
+async function writeHandle(h){ const w = await h.createWritable(); await w.write(serialize()); await w.close(); }
+async function save(as=false){
+  if (readOnly && !as){ toast('Read-only: this show is from a newer app version.'); return; }
+  try {
+    if (!as && fileHandle){ await writeHandle(fileHandle); }
+    else if (canFSA){ const h = await showSaveFilePicker({suggestedName: fileHandle?.name || safeName(), types:[{description:'Show file', accept:{'application/json':[EXT]}}]}); await writeHandle(h); fileHandle = h; fileName = h.name; }
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([serialize()],{type:'application/json'})); a.download = safeName(); a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); fileName = safeName(); }
+    dirty = false; isSample = false; clearRecovery(); renderTop(); toast('Saved '+fileName);
+  } catch(e){ if (e?.name!=='AbortError' && e?.code!=='declined') toast('Not saved: '+(e?.message||e?.code||e)); }
+}
+async function saveDownload(name, data, type){
+  if (downloads) { try { await downloads.save({filename:name, data}); toast('Saved '+name); } catch(e){ toast('Not saved'); } return; }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([data],{type})); a.download=name; a.click();
+}
+async function newShow(){
+  if (dirty && !await ask('Discard unsaved changes and start a new show?','Start new')) return;
+  show = blankShow(); fileName = 'Not saved yet'; fileHandle=null; dirty=false; isSample=false; readOnly=false; undo=[]; redo=[]; selCue=show.cues[0].id; hidden=new Set(); printSel=null;
+  setBanner(''); view='setup'; render(); toast('New show. Start with the show setup.');
+}
+
+/* ---------- events ---------- */
+$('#tabs').addEventListener('click', e=>{ const b=e.target.closest('button[data-v]'); if(b){ view=b.dataset.v; render(); } });
+$('#bViewer').onclick = () => { VIEWER = !VIEWER; if (VIEWER){ view = 'cues'; if (!LIVE.on && !inFrame){ LIVE.on = true; liveConnect(); } } history.replaceState(null, '', location.pathname + (VIEWER ? '#viewer' : '')); render(); };
+$('#bNew').onclick = newShow; $('#bOpen').onclick = openFile; $('#bSave').onclick = ()=>save(false); $('#bSaveAs').onclick = ()=>save(true);
+$('#bUndo').onclick = doUndo; $('#bRedo').onclick = doRedo;
+$('#eosIn').addEventListener('change', e=>{ const f=e.target.files[0]; if(f) eiChoose(f); });
+$('#fileIn').addEventListener('change', async e=>{ const f=e.target.files[0]; if(f) await loadText(await f.text(), f.name); });
+document.addEventListener('keydown', e=>{
+  const mod = e.metaKey||e.ctrlKey;
+  if (mod && e.key.toLowerCase()==='s'){ e.preventDefault(); save(e.shiftKey); }
+  else if (mod && e.key.toLowerCase()==='o'){ e.preventDefault(); openFile(); }
+  else if (mod && e.key.toLowerCase()==='z' && !e.target.matches('textarea')){ e.preventDefault(); e.shiftKey?doRedo():doUndo(); }
+});
+window.addEventListener('beforeunload', e=>{ if(dirty){ e.preventDefault(); e.returnValue=''; } });
+let dragN=0;
+window.addEventListener('dragenter', e=>{ if([...e.dataTransfer.types].includes('Files')){ dragN++; $('#drop').classList.add('on'); }});
+window.addEventListener('dragleave', ()=>{ if(--dragN<=0){ dragN=0; $('#drop').classList.remove('on'); }});
+window.addEventListener('dragover', e=>e.preventDefault());
+window.addEventListener('drop', async e=>{ e.preventDefault(); dragN=0; $('#drop').classList.remove('on'); const f=e.dataTransfer.files[0];
+  if(f && /\.(asc|csv)$/i.test(f.name)){ view='eos'; eiChoose(f); return; }
+  if(f && !/^image\//.test(f.type)){ if (dirty && !await ask('Discard unsaved changes to this show?','Discard')) return; await loadText(await f.text(), f.name); } });
+
+const main = $('#main');
+const cueOf = el => show.cues.find(q=>q.id===el.closest('[data-c]')?.dataset.c);
+main.addEventListener('focusin', e=>{
+  const t = e.target; if (!t.matches('input,textarea,select')) return;
+  pending = snap();
+  const tr = t.closest('tr.cue'); if (tr) selectCue(tr.dataset.c);
+});
+main.addEventListener('input', e=>{
+  const t = e.target, ds = t.dataset;
+  if (readOnly || VIEWER) return;
+  if (ds.f){ const q = cueOf(t), sid = t.closest('td.cell').dataset.s; (q.cells[sid] ||= {})[ds.f] = t.value; if(ds.f==='action'||ds.f==='frame'||ds.f==='character'||ds.f==='size'||ds.f==='intensity') refreshDerived(); }
+  else if (ds.q && t.type!=='checkbox'){ const q = cueOf(t); q[ds.q] = t.value; if(ds.q==='lq'){ const h=main.querySelector('aside h2'); if(h&&h.closest('[data-c]')?.dataset.c===q.id) h.firstChild.textContent='Cue '+(t.value||'—')+' '; } }
+  else if (ds.m){ show.meta[ds.m] = t.value; }
+  else if (ds.p){ show.spots.find(p=>p.id===t.closest('[data-sp]').dataset.sp)[ds.p] = t.value; }
+  else if (ds.fr){ show.spots.find(p=>p.id===t.closest('[data-sp]').dataset.sp).frames[+ds.fr] = t.value; }
+  else if (ds.colf){ const c = show.colors[+t.closest('[data-col]').dataset.col];
+    if (ds.colf==='name') c.name = t.value;
+    else { const v = t.value.trim(); if (ds.colf==='hex' || okHex(v)) { c.hex = v.toLowerCase(); c.source='manual'; const row=t.closest('tr'); if(ds.colf==='hex') row.querySelector('[data-colf=hextxt]').value=c.hex; else row.querySelector('[data-colf=hex]').value=c.hex; } } }
+  else if (ds.szf){ show.sizes[+t.closest('[data-sz]').dataset.sz][ds.szf] = t.value; }
+  else if (ds.cf){ show.characters.find(c=>c.id===t.closest('[data-ch]').dataset.ch)[ds.cf] = ds.cf==='character' ? t.value.toUpperCase() : t.value; }
+  else if (ds.lst){ const lines = t.value.split('\n').map(s=>s.trim()).filter(Boolean); show[ds.lst] = lines; }
+  else return;
+  if (!dirty) markDirty(); else { clearTimeout(recTimer); recTimer=setTimeout(saveRecovery,800); liveShare(); }
+});
+main.addEventListener('change', e=>{
+  const t = e.target, ds = t.dataset;
+  if (readOnly || VIEWER){ if (!VIEWER) toast('Read-only'); render(); return; }
+  if (t.id==='nf'){ noteFilter = t.value; render(); return; }
+  if (t.id==='pmode'){ printMode = t.value; render(); return; }
+  if (t.id==='ponoff'){ printOnOff = t.checked; render(); return; }
+  if (t.id==='liveFollow'){ LIVE.follow = t.checked; return; }
+  if (t.id==='playout'){ printLayout = t.value; render(); return; }
+  if (ds.eich!==undefined){ if (t.value) EI.sel[ds.eich] = t.value; else delete EI.sel[ds.eich]; EI.parsed && (EI.parsed = null); render(); return; }
+  if (t.id==='eiList'){ EI.list = t.value; render(); return; }
+  if (ds.eimap){ EI.map[ds.eimap] = t.value; render(); return; }
+  if (t.id==='eiWhileOn'){ EI.whileOn = t.checked; render(); return; }
+  if (t.id==='eiAll'){ EI.allCues = t.checked; render(); return; }
+  if (t.id==='eiRaw'){ EI.rawColor = t.value; render(); return; }
+  if (t.name==='eimode'){ EI.mode = t.value; return; }
+  if (t.id==='eiAdd') return;
+  if (ds.ps!==undefined){ t.checked ? printSel.add(ds.ps) : printSel.delete(ds.ps); render(); return; }
+  if (t.type==='checkbox'){
+    const q = cueOf(t);
+    mutate(()=>{ if (ds.q) q[ds.q] = t.checked; else if (ds.rto!==undefined){ q.rehTo = t.checked ? [...q.rehTo, ds.rto] : q.rehTo.filter(r=>r!==ds.rto); } else if ('given' in ds) q.rehGiven = t.checked; },
+      view!=='cues' || ds.q==='bookmark' || ds.rto!==undefined || ds.q==='rehGiven');
+    return;
+  }
+  if (pending && pending !== snap()){ undo.push(pending); redo=[]; pending = snap(); renderTop(); }
+  if ((ds.colf || ds.fr!==undefined) && view==='setup'){ render(); return; }
+  if (ds.q==='scene' || ds.q==='rehNote' || ds.q==='callerNote' || ds.q==='lq' || ds.q==='label' || ds.p==='name' || ds.fr!==undefined || ds.p==='operator' || ds.p==='location' || ds.lst==='actions'){
+    if (view==='cues') { render(); } }
+});
+main.addEventListener('keydown', e=>{
+  const t = e.target;
+  if (e.key==='Enter' && t.matches('input:not([type=checkbox])') && (t.dataset.f || t.dataset.q==='lq' || t.dataset.q==='label') && t.closest('tr.cue')){
+    e.preventDefault(); t.dispatchEvent(new Event('change',{bubbles:true}));
+    const sel = t.dataset.f ? `td.cell[data-s="${t.closest('td.cell').dataset.s}"] [data-f="${t.dataset.f}"]` : `[data-q="${t.dataset.q}"]`;
+    const rows = [...main.querySelectorAll('tr.cue')]; const i = rows.indexOf(t.closest('tr.cue')) + (e.shiftKey?-1:1);
+    rows[i]?.querySelector(sel)?.focus();
+  }
+  if (t.id==='jump' && e.key==='Enter'){ const v = t.value.trim().toLowerCase(); const q = show.cues.find(q=>q.lq.toLowerCase()===v) || show.cues.find(q=>q.lq.toLowerCase().replace(/^in\s*/,'')===v);
+    if (!q){ toast('No cue '+t.value); return; } selCue=null; selectCue(q.id); const tr=main.querySelector(`tr.cue[data-c="${q.id}"]`); tr.scrollIntoView({block:'center'}); tr.querySelector('[data-f]')?.focus(); }
+  if (e.key==='Enter' && t.matches('.ph')) t.click();
+});
+main.addEventListener('click', async e=>{
+  const numTd = e.target.closest('td.num, td.lq');
+  if (numTd && !e.target.closest('button,input')){ selectCue(numTd.closest('tr').dataset.c); return; }
+  const b = e.target.closest('[data-act],[data-tog]'); if (!b) return;
+  if (b.dataset.tog){ hidden.has(b.dataset.tog)?hidden.delete(b.dataset.tog):hidden.add(b.dataset.tog); render(); return; }
+  const act = b.dataset.act;
+  if (act==='print'){ $('#printOut').innerHTML = sheetsHTML(); $('#pgsz').textContent = pageCSS(); try{ window.print(); }catch{} if(inFrame) toast('If nothing printed, use Save as HTML and print from your browser.'); return; }
+  if (act==='dlSheet'){ const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(show.meta.title)} spot sheets</title><style>body{margin:0}${sheetCSS()}${pageCSS()}@media screen{.sheet{max-width:10.5in;margin:20px auto}}</style></head><body>${sheetsHTML()}</body></html>`;
+    saveDownload((show.meta.title||'Show').replace(/[\\/:*?"<>|]+/g,'')+' spot sheets.html', html, 'text/html'); return; }
+  if (act==='goto'){ selCue = cueOf(b).id; view='cues'; render(); main.querySelector(`tr.cue[data-c="${selCue}"]`)?.scrollIntoView({block:'center'}); return; }
+  if (act==='liveToggle'){ LIVE.on = !LIVE.on; if (LIVE.on) liveConnect(); else { LIVE.ws?.close(); LIVE.ws=null; LIVE.active=LIVE.pending=null; } render(); return; }
+  if (act==='liveHost'){ liveSetHost(); return; }
+  if (readOnly || VIEWER){ if (!VIEWER) toast('Read-only'); return; }
+  const qi = show.cues.findIndex(q=>q.id===selCue);
+  const spId = b.closest('[data-sp]')?.dataset.sp, sp = show.spots.find(p=>p.id===spId);
+  const chId = b.closest('[data-ch]')?.dataset.ch, ci = show.characters.findIndex(c=>c.id===chId);
+  switch(act){
+    case 'insBelow': { const ri = show.cues.findIndex(q=>q.id===b.closest('tr').dataset.c); const q = newCue(); q.scene = show.cues[ri]?.scene||'';
+      mutate(()=>show.cues.splice(ri+1,0,q)); selCue=q.id; render(); main.querySelector(`tr.cue[data-c="${q.id}"] [data-q=lq]`)?.focus(); break; }
+    case 'add': case 'addBefore': { const ref = show.cues[qi]; const q = newCue(); q.scene = ref?.scene||''; mutate(()=>show.cues.splice(act==='add'?qi+1:Math.max(qi,0),0,q)); selCue=q.id; render(); main.querySelector(`tr.cue[data-c="${q.id}"] [data-q=lq]`)?.focus(); break; }
+    case 'dup': { const q = JSON.parse(JSON.stringify(show.cues[qi])); q.id=uid(); mutate(()=>show.cues.splice(qi+1,0,q)); selCue=q.id; render(); break; }
+    case 'up': if (qi>0) mutate(()=>{ const [q]=show.cues.splice(qi,1); show.cues.splice(qi-1,0,q); }); break;
+    case 'down': if (qi<show.cues.length-1) mutate(()=>{ const [q]=show.cues.splice(qi,1); show.cues.splice(qi+1,0,q); }); break;
+    case 'del': { const q=show.cues[qi]; if (!q) break; if (Object.values(q.cells).some(hasAny) && !await ask(`Delete cue ${q.lq||'(no number)'} and its spot rows? You can undo this.`,'Delete')) break;
+      mutate(()=>{ show.cues.splice(qi,1); if(!show.cues.length) show.cues.push(newCue()); }); selCue = show.cues[Math.min(qi,show.cues.length-1)].id; render(); break; }
+    case 'spotAdd': mutate(()=>{ const p = newSpot(show.spots.length+1); p.frames = [...(show.spots.at(-1)?.frames||p.frames)]; show.spots.push(p); }); break;
+    case 'spotDel': if (show.spots.length>1 && await ask(`Remove ${sp.name} and all of its cue rows? You can undo this.`,'Remove')) mutate(()=>{ show.spots = show.spots.filter(p=>p!==sp); show.cues.forEach(q=>delete q.cells[sp.id]); }); break;
+    case 'spotUp': mutate(()=>{ const i=show.spots.indexOf(sp); show.spots.splice(i,1); show.spots.splice(i-1,0,sp); }); break;
+    case 'frameAdd': mutate(()=>sp.frames.push('')); break;
+    case 'livePull': livePull(); break;
+    case 'liveHost': liveSetHost(); break;
+    case 'eiPick': $('#eosIn').value=''; $('#eosIn').click(); break;
+    case 'eiRead': eiRead(); break;
+    case 'eiApply': if (EI.mode==='replace' && show.cues.some(q=>Object.values(q.cells).some(hasAny)) && !await ask('Replace the whole cue sheet with the imported cues? You can undo this.','Replace')) break; eiApply(); break;
+    case 'eiAddCh': { const v = main.querySelector('#eiAdd').value.trim(); if (!v) break; if (!EI.scan.patches.some(p=>p.chan===v)) EI.scan.patches.push({chan:v, pers:'', label:'(not in patch)', op:''}); EI.sel[v] = show.spots.find(p=>p.channel===v)?.id || 'new'; EI.parsed = null; render(); break; }
+    case 'colAdd': mutate(()=>show.colors.push({name:'',hex:'',source:'manual'})); break;
+    case 'colDel': mutate(()=>show.colors.splice(+b.closest('[data-col]').dataset.col,1)); break;
+    case 'colFill': mutate(()=>missingColors().forEach(name=>show.colors.push({name,hex:'',source:'manual'}))); break;
+    case 'szAdd': mutate(()=>show.sizes.push({code:'',desc:''})); break;
+    case 'szDel': mutate(()=>show.sizes.splice(+b.closest('[data-sz]').dataset.sz,1)); break;
+    case 'chAdd': mutate(()=>show.characters.push({id:uid(),character:'',actor:'',costume:'',photo:''})); main.querySelector('tr[data-ch]:last-child [data-cf=character]')?.focus(); break;
+    case 'chDel': if (await ask(`Remove ${show.characters[ci].character||'this character'} from the list? Cue rows keep the name.`,'Remove')) mutate(()=>show.characters.splice(ci,1)); break;
+    case 'chUp': mutate(()=>{ const [c]=show.characters.splice(ci,1); show.characters.splice(ci-1,0,c); }); break;
+    case 'phDel': mutate(()=>show.characters[ci].photo=''); break;
+    case 'photo': photoFor = chId; $('#photoIn').value=''; $('#photoIn').click(); break;
+    case 'chFill': { const have = new Set(show.characters.map(c=>c.character.toUpperCase()));
+      const names = [...new Set(show.cues.flatMap(q=>Object.values(q.cells).map(c=>(c.character||'').toUpperCase().trim())))].filter(n=>n && !n.includes('/') && !have.has(n));
+      mutate(()=>names.forEach(n=>show.characters.push({id:uid(),character:n,actor:'',costume:'',photo:''}))); break; }
+  }
+});
+let drag = null;
+main.addEventListener('dragstart', e=>{
+  if (readOnly || VIEWER) { e.preventDefault(); return; }
+  const ic = e.target.closest?.('.ic'), num = e.target.closest?.('td.num');
+  if (ic){ const td = ic.closest('td.cell'); drag = {type:'cell', c: td.closest('tr').dataset.c, s: td.dataset.s}; }
+  else if (num){ drag = {type:'row', c: num.closest('tr').dataset.c}; }
+  else return;
+  e.dataTransfer.effectAllowed = 'copyMove'; e.dataTransfer.setData('text/plain', '');
+  const tr = e.target.closest('tr'); try { e.dataTransfer.setDragImage(tr, 20, 20); } catch {}
+  requestAnimationFrame(()=>tr.classList.add('dragging'));
+});
+function dropTarget(e){
+  if (!drag) return null; const tr = e.target.closest?.('tr.cue'); if (!tr) return null;
+  if (drag.type==='row'){ if (tr.dataset.c===drag.c) return null; const r = tr.getBoundingClientRect(); return {tr, before: e.clientY < r.top + r.height/2}; }
+  const td = e.target.closest('td.cell'); if (!td || (td.dataset.s===drag.s && tr.dataset.c===drag.c)) return null; return {tr, td};
+}
+const clearDrop = () => main.querySelectorAll('.drop-b,.drop-a,.drop-c').forEach(x=>x.classList.remove('drop-b','drop-a','drop-c'));
+main.addEventListener('dragover', e=>{
+  const t = dropTarget(e); clearDrop(); if (!t) return; e.preventDefault();
+  e.dataTransfer.dropEffect = drag.type==='cell' && (e.altKey||e.ctrlKey) ? 'copy' : 'move';
+  if (t.td) t.td.classList.add('drop-c'); else t.tr.classList.add(t.before ? 'drop-b' : 'drop-a');
+  const g = main.querySelector('.gridwrap'), r = g.getBoundingClientRect();
+  if (e.clientY < r.top + 50) g.scrollTop -= 14; else if (e.clientY > r.bottom - 50) g.scrollTop += 14;
+});
+main.addEventListener('drop', async e=>{
+  const t = dropTarget(e); clearDrop(); if (!t) return; e.preventDefault(); e.stopPropagation();
+  const d = drag, copy = e.altKey || e.ctrlKey; drag = null;
+  if (d.type==='row'){
+    mutate(()=>{ const from = show.cues.findIndex(q=>q.id===d.c); const [q] = show.cues.splice(from,1);
+      let to = show.cues.findIndex(x=>x.id===t.tr.dataset.c); if (!t.before) to++; show.cues.splice(to,0,q); });
+    selCue = d.c; render(); toast('Cue moved');
+  } else {
+    const src = show.cues.find(q=>q.id===d.c), dst = show.cues.find(q=>q.id===t.tr.dataset.c);
+    const ts = t.td.dataset.s, tsp = show.spots.find(p=>p.id===ts);
+    if (hasAny(dst.cells[ts]) && !await ask(`Cue ${dst.lq||'(no number)'} already has an entry for ${tsp?.name||'this spot'}. Replace it?`, 'Replace')) return;
+    mutate(()=>{ dst.cells[ts] = {...src.cells[d.s]}; if (!copy) delete src.cells[d.s]; }); toast(copy ? 'Entry copied' : 'Entry moved');
+  }
+});
+main.addEventListener('dragend', ()=>{ drag = null; clearDrop(); main.querySelectorAll('tr.dragging').forEach(x=>x.classList.remove('dragging')); });
+$('#photoIn').addEventListener('change', e=>{ const f=e.target.files[0]; if(!f||!photoFor) return; const img=new Image();
+  img.onload=()=>{ const s=Math.min(1,240/Math.max(img.width,img.height)), c=document.createElement('canvas'); c.width=img.width*s; c.height=img.height*s; c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const url=c.toDataURL('image/jpeg',.82); URL.revokeObjectURL(img.src); mutate(()=>{ const ch=show.characters.find(x=>x.id===photoFor); if(ch) ch.photo=url; }); };
+  img.src=URL.createObjectURL(f); });
+
+/* ---------- start ---------- */
+document.addEventListener('click', e=>{ if (e.target.id==='autoUpd'){ e.preventDefault(); const off = localStorage.getItem('spotongo.autoupdate')==='off';
+  localStorage.setItem('spotongo.autoupdate', off ? 'on' : 'off'); renderTop(); toast(off ? 'Auto-update on: newer versions load when this file opens online.' : 'Auto-update off: this file keeps running the version it has.'); } });
+if (VIEWER && !inFrame){ LIVE.on = true; liveConnect(); }
+render();
+try { const r = JSON.parse(localStorage.getItem('fst-recovery')||'null');
+  if (r && r.show){ setBanner(`Unsaved work found: <b>${esc(r.show.meta?.title||'Untitled')}</b> from ${esc(new Date(r.at).toLocaleString())}. <button data-rec="1" class="pri">Recover it</button><button data-rec="0">Discard</button>`);
+    $('#banner').onclick = e=>{ const b=e.target.closest('[data-rec]'); if(!b) return; if(b.dataset.rec==='1'){ const m=migrate(r.show); show=m.show; fileName=(r.name||'Recovered')+' (recovered)'; isSample=false; selCue=show.cues[0].id; dirty=true; render(); } else clearRecovery(); setBanner(''); $('#banner').onclick=null; }; }
+  else setBanner('New show. Fill in Show setup, import from Eos, or Open an existing show file.');
+} catch {}
+}
+try { localStorage.removeItem('spotongo.booting'); } catch(e) {}   // tells the launcher this version started fine
+</script>
+</body>
+</html>

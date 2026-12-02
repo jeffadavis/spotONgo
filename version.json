@@ -1,0 +1,7 @@
+{
+  "version": "0.2.0",
+  "app": "dist/app.html",
+  "launcher": "dist/spotONgo.html",
+  "bridge": "dist/eos-bridge.js",
+  "download": "dist/spotONgo.zip"
+}
