@@ -25,7 +25,7 @@ var FileMaker = (function(){
   }
   function scsu(b){
     var dyn = [0x0080,0x00C0,0x0400,0x0600,0x0900,0x3040,0x30A0,0xFF00], w = 0, uni = false, out = [], i = 0, n = b.length;
-    function cp(c){ out.push(String.fromCodePoint(c)); }
+    function cp(c){ if (c >= 0 && c <= 0x10FFFF) out.push(String.fromCodePoint(c)); }   // binary values must not throw
     while (i < n){
       var c = b[i++];
       if (!uni){
@@ -33,7 +33,7 @@ var FileMaker = (function(){
         else if (c >= 0x20 || c === 0 || c === 9 || c === 10 || c === 13) cp(c);
         else if (c >= 0x01 && c <= 0x08){ var q = b[i++]; cp(q < 0x80 ? STATIC[c-1] + q : dyn[c-1] + q - 0x80); }
         else if (c === 0x0B){ var h = b[i++], l = b[i++]; w = h >> 5; dyn[w] = 0x10000 + ((((h & 0x1F) << 8) | l) << 7); }
-        else if (c === 0x0E){ out.push(String.fromCharCode((b[i] << 8) | b[i+1])); i += 2; }
+        else if (c === 0x0E){ if (i + 1 < n) out.push(String.fromCharCode((b[i] << 8) | b[i+1])); i += 2; }
         else if (c === 0x0F) uni = true;
         else if (c >= 0x10 && c <= 0x17) w = c - 0x10;
         else if (c >= 0x18 && c <= 0x1F){ w = c - 0x18; dyn[w] = winOffset(b[i++]); }
@@ -41,9 +41,9 @@ var FileMaker = (function(){
       } else {
         if (c >= 0xE0 && c <= 0xE7){ w = c - 0xE0; uni = false; }
         else if (c >= 0xE8 && c <= 0xEF){ w = c - 0xE8; dyn[w] = winOffset(b[i++]); uni = false; }
-        else if (c === 0xF0){ out.push(String.fromCharCode((b[i] << 8) | b[i+1])); i += 2; }
+        else if (c === 0xF0){ if (i + 1 < n) out.push(String.fromCharCode((b[i] << 8) | b[i+1])); i += 2; }
         else if (c === 0xF1){ var h2 = b[i++], l2 = b[i++]; w = h2 >> 5; dyn[w] = 0x10000 + ((((h2 & 0x1F) << 8) | l2) << 7); uni = false; }
-        else { out.push(String.fromCharCode((c << 8) | b[i])); i++; }
+        else { if (i < n) out.push(String.fromCharCode((c << 8) | b[i])); i++; }
       }
     }
     return out.join('');
@@ -74,7 +74,6 @@ var FileMaker = (function(){
         case c >= 0x0A && c <= 0x0D: N = 2*(c-9); emit(path, 'kv', pint(p, i+1, 2), i+3, i+3+N); i += 3+N; break;
         case c === 0x0E:
           if (p[i+1] === 0xFF){ i += 7; break; }
-          if (p[i+1] === 0xFE){ path.push(-1); i += 10; break; }
           N = p[i+3]; emit(path, 'kv', pint(p, i+1, 2), i+4, i+4+N); i += 4+N; break;
         case c === 0x0F: N = be(i+3); emit(path, 'kv', pint(p, i+1, 2), i+5, i+5+N); i += 5+N; break;
         case c === 0x10 || c === 0x11: i += 4 + (c-0x10); break;
@@ -103,9 +102,13 @@ var FileMaker = (function(){
     if (u[19] !== 0x37) throw new Error('Not a FileMaker 12 or later file. Open it in FileMaker and use File › Export Records instead.');
     var S = 4096, ns = Math.floor(u.length / S), start = 0, s;
     for (s = 1; s < ns && !start; s++){ var o = s*S, prev = (u[o+4]<<24|u[o+5]<<16|u[o+6]<<8|u[o+7])>>>0, lvl = (u[o+12]<<8)|u[o+13]; if (!u[o] && lvl === 0 && prev === 0) start = s; }
-    var tables = {}, cols = {}, rows = {}, longs = {}, seen = {};
+    var tables = {}, cols = {}, rows = {}, longs = {}, globals = {}, streams = {}, conts = {}, seen = {};
     var get = function(m, k){ return m[k] || (m[k] = {}); };
     var bytesOf = function(p, a, z){ var r = new Uint8Array(z - a); for (var k = 0; k < r.length; k++) r[k] = p[a+k] ^ 0x5A; return r; };
+    var contRef = function(b){   // a picture stored in the file: hex stream number, then 1B 68 80
+      var n = b.length; if (n < 4 || b[n-3] !== 0x1B || b[n-2] !== 0x68 || b[n-1] !== 0x80) return null;
+      var h = ''; for (var k = 0; k < n - 3; k++){ var ch = String.fromCharCode(b[k]); if (!/[0-9A-Fa-f]/.test(ch)) return null; h += ch; }
+      return parseInt(h, 16); };
     for (s = start; s && s < ns && !seen[s]; ){
       seen[s] = 1; var off = s*S, pay = u.subarray(off + 20, off + S);
       chunks(pay, function(path, kind, key, a, z){
@@ -113,8 +116,11 @@ var FileMaker = (function(){
         if (t === 3 && L === 4 && path[1] === 16 && path[2] === 5 && key === 16) tables[path[3]] = scsu(bytesOf(pay, a, z));
         else if (t >= 128){
           if (L === 4 && path[1] === 3 && path[2] === 5 && key === 16) get(cols, t)[path[3]] = scsu(bytesOf(pay, a, z));
-          else if (L === 3 && path[1] === 5) get(get(rows, t), path[2])[key] = scsu(bytesOf(pay, a, z));
+          else if (L === 3 && path[1] === 5){ var b = bytesOf(pay, a, z), ref = contRef(b); get(get(rows, t), path[2])[key] = scsu(b); if (ref != null) get(get(conts, t), path[2])[key] = ref; }
           else if (L === 4 && path[1] === 5 && key !== 0) get(get(get(longs, t), path[2]), path[3])[key] = bytesOf(pay, a, z);
+          else if (L === 2 && path[1] === 8) get(globals, t)[key] = scsu(bytesOf(pay, a, z));   // global fields (Spot On's setup in the one-file version)
+          else if (L === 3 && path[1] === 8 && key !== 0) get(get(get(longs, t), 'g'), path[2])[key] = bytesOf(pay, a, z);
+          else if (L === 5 && path[1] === 31 && path[2] === 5 && key > 0) get(get(streams, t), path[3])[key] = pay.slice(a, z);   // picture data, not encoded
         }
       });
       s = (u[off+8]<<24|u[off+9]<<16|u[off+10]<<8|u[off+11])>>>0;
@@ -123,13 +129,27 @@ var FileMaker = (function(){
       var parts = longs[t][r][c], ks = Object.keys(parts).map(Number).sort(function(a,b){ return a-b; }), len = 0, k;
       for (k = 0; k < ks.length; k++) len += parts[ks[k]].length;
       var all = new Uint8Array(len), at = 0; for (k = 0; k < ks.length; k++){ all.set(parts[ks[k]], at); at += parts[ks[k]].length; }
-      get(get(rows, t), r)[c] = scsu(all);
+      if (r === 'g') get(globals, t)[c] = scsu(all); else get(get(rows, t), r)[c] = scsu(all);
+      var lr = contRef(all); if (lr != null){ if (r === 'g') get(get(conts, t), 'g')[c] = lr; else get(get(conts, t), r)[c] = lr; }
     }
+    var pic = function(t, id){   // stream → data: URL
+      var parts = (streams[t] || {})[id]; if (!parts) return null;
+      var ks = Object.keys(parts).map(Number).sort(function(a,b){ return a-b; }), bin = '';
+      ks.forEach(function(k){ var p = parts[k]; for (var j = 0; j < p.length; j += 8192) bin += String.fromCharCode.apply(null, p.subarray(j, j + 8192)); });
+      var mime = bin.slice(0, 4) === '\x89PNG' ? 'image/png' : bin.slice(0, 2) === '\xFF\xD8' ? 'image/jpeg' : bin.slice(0, 3) === 'GIF' ? 'image/gif' : '';
+      return mime ? 'data:' + mime + ';base64,' + btoa(bin) : null; };
+    for (var ct in conts) for (var cr in conts[ct]){
+      if (cr === 'g'){ for (var gc in conts[ct].g){ var gu = pic(ct, conts[ct].g[gc]); if (gu) get(globals, ct)[gc] = gu; } continue; }
+      for (var cc in conts[ct][cr]){ var u2 = pic(ct, conts[ct][cr][cc]); if (u2) get(get(rows, ct), cr)[cc] = u2; } }
     var ids = Object.keys(cols).map(Number).sort(function(a,b){ return a-b; });
     return ids.map(function(t){
       var cn = cols[t], cid = Object.keys(cn).map(Number).sort(function(a,b){ return a-b; });
       var recs = Object.keys(rows[t] || {}).map(Number).sort(function(a,b){ return a-b; }).map(function(r){
         var rec = {}, v = rows[t][r]; cid.forEach(function(c){ if (v[c] != null) rec[cn[c]] = v[c]; }); return rec; });
+      if (globals[t]){   // global values hold for every record; with no records they are the record
+        if (!recs.length) recs.push({});
+        recs.forEach(function(rec){ cid.forEach(function(c){ if (globals[t][c] != null && rec[cn[c]] == null) rec[cn[c]] = globals[t][c]; }); });
+      }
       return {name: tables[t] || ('Table ' + t), columns: cid.map(function(c){ return cn[c]; }), records: recs};
     });
   }
@@ -266,14 +286,14 @@ var FileMaker = (function(){
     }
     if (charT) s.characters = charT.records.map(function(r, j){ return {r: r, j: j}; })
       .sort(function(a, b){ var x = num(a.r['Sort Number']), y = num(b.r['Sort Number']); return (x == null ? 1e9 : x) - (y == null ? 1e9 : y) || a.j - b.j; })
-      .map(function(e){ return {id: env.uid(), character: line(e.r['Character Name']).toUpperCase(), actor: line(e.r['Actor Name']), costume: para(e.r['Costume Notes']), photo: ''}; })
+      .map(function(e){ var ph = String(e.r['Actor Pix'] || ''); return {id: env.uid(), character: line(e.r['Character Name']).toUpperCase(), actor: line(e.r['Actor Name']), costume: para(e.r['Costume Notes']), photo: /^data:image\//.test(ph) ? ph : ''}; })
       .filter(function(c){ return c.character || c.actor; });
     var order = tr.map(function(r, j){ return {r: r, j: j, n: num(r['FS Q#'])}; });
     order.sort(function(a, b){ return (a.n == null || b.n == null) ? a.j - b.j : a.n - b.n || a.j - b.j; });
     s.cues = order.map(function(e){
       var r = e.r, q = env.newCue(line(r['LQ#']));
       q.page = line(r['Page#']); q.scene = line(r['SceneSong']); q.callerNote = para(r['Caller Notes']); q.rehNote = para(r['Reh Note']);
-      q.rehTo = String(r['Reh Note Recipient'] || '').split(/[\r\n\x0B]+/).map(line).filter(Boolean);
+      q.rehTo = String(r['Reh Note Recipient'] || '').split(/[\r\n\x0B,]+/).map(line).filter(Boolean);   // Spot On's list has "Spot 1, Spot 2" 
       q.rehGiven = yes(r['Reh Note Given']); q.bookmark = yes(r['Bookmark']);
       if (line(r['FS Q#'])) q.fsq = line(r['FS Q#']);
       s.spots.forEach(function(sp, j){ var c = {}, any = false;
@@ -333,7 +353,7 @@ var FileMaker = (function(){
     var carried = spots.map(function(p){ var m = {}; track(s.cues, p.id, function(q, c, ch){ if (ch && !(c && c.action)) m[q.id] = ch; }); return m; });
     var rowsOut = s.cues.map(function(q, i){
       var r = {'FS Q#': fsq[i], 'LQ#': q.lq, 'Page#': q.page, 'SceneSong': q.scene, 'Caller Notes': q.callerNote, 'Reh Note': q.rehNote,
-        'Reh Note Recipient': (q.rehTo || []).join('\r'), 'Reh Note Given': q.rehGiven ? 'yes' : '', 'Bookmark': q.bookmark ? 'yes' : ''};
+        'Reh Note Recipient': (q.rehTo || []).join(', '), 'Reh Note Given': q.rehGiven ? 'yes' : '', 'Bookmark': q.bookmark ? 'anchor' : ''};   // Spot On's checkbox values
       spots.forEach(function(p, j){ var c = q.cells[p.id] || {}; CELL.forEach(function(f){ r['S' + (j+1) + f[1]] = c[f[0]] || ''; });
         if (!c.character && carried[j][q.id]) r['S' + (j+1) + 'Character'] = carried[j][q.id]; });
       return r;
