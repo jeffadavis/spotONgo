@@ -1,7 +1,7 @@
 /* FileMaker "Spot On" import and export. Shared by the app (pasted in verbatim) and tests/filemaker.test.js.
    Reads FileMaker database files (.fmp12) directly, or FileMaker exports with field names (Merge .mer, Excel .xlsx,
-   or a .csv/.tab whose first row is field names). Writes three Merge files that FileMaker's Import Records
-   lines up with the Spot On setup, characters and tracking tables by field name. */
+   or a .csv/.tab whose first row is field names). Writes four Merge files that FileMaker's Import Records
+   lines up with the Spot On setup, characters, tracking and scene list tables by field name. */
 var FileMaker = (function(){
   'use strict';
   var SPOTS = 4;   // Spot On has four spots
@@ -13,6 +13,7 @@ var FileMaker = (function(){
   var ORDER = {
     setup: "Assistant LD|Associate LD|Head Front Lt|Lighting Designer|Producer|Production Electrician|Programmer|Show Title|Venue|S1Dif|S1FrontFrame|S2Dif|S2FrontFrame|S3Dif|S3FrontFrame|S4Dif|S4FrontFrame|S1 Perm Color|S1Col1|S1Col2|S1Col3|S1Col4|S1Col5|S1Col6|S2 Perm Color|S2Col1|S2Col2|S2Col3|S2Col4|S2Col5|S2Col6|S3 Perm Color|S3Col1|S3Col2|S3Col3|S3Col4|S3Col5|S3Col6|S4 Perm Color|S4Col1|S4Col2|S4Col3|S4Col4|S4Col5|S4Col6|Spot 1 Location|Spot 1 Note|Spot 1 Op Name|Spot 1 Type|Spot 2 Location|Spot 2 Note|Spot 2 Op Name|Spot 2 Type|Spot 3 Location|Spot 3 Note|Spot 3 Op Name|Spot 3 Type|Spot 4 Location|Spot 4 Note|Spot 4 Op Name|Spot 4 Type|Calller Highlight Border Checkbox|Calller Highlight Full Checkbox|Number of Spots|Assistant LD Print|Associate LD Print|Lighting Designer Print",
     characters: "Actor Name|Character Name|Costume Notes|Sort Number|Spaces Sort|Current Record ID",
+    scenes: "SceneLabel|Show ID|Current Record ID|Sort#|Song?|Spaces Sort|Insert Scene Calc 1|Insert Scene Calc 2|Act Break?",
     tracking: "FS Q#|LQ#|SceneSong|SceneSongJump|SceneSong Range New Storage|SceneSong Range Storage Ref #|Jump to Q Storage|Caller Notes|Reh Note|Reh Note Exists|Reh Note Given|Reh Note Recipient|Recipient Jump|Bookmark|Last Save Time|Last Save Date|Page#|Swap A|Swap B|Swap Range Storage Ref #|Current Record ID|S1Action|S2Action|S3Action|S4Action|S1Character|S2Character|S3Character|S4Character|S1Location|S2Location|S3Location|S4Location|S1Frame|S2Frame|S3Frame|S4Frame|S1Size|S2Size|S3Size|S4Size|S1Time|S2Time|S3Time|S4Time|S1Intensity|S2Intensity|S3Intensity|S4Intensity|S1Description|S2Description|S3Description|S4Description|S1 Ignore|S2 Ignore|S3 Ignore|S4 Ignore|S1 Ignore Check|S2 Ignore Check|S3 Ignore Check|S4 Ignore Check|S1 Color Alert Check|S2 Color Alert Check|S3 Color Alert Check|S4 Color Alert Check|Spot 1 Edit|Spot 2 Edit|Spot 3 Edit|Spot 4 Edit|LQ # Storage|Page # Storage|Action Storage|Character Storage|Location Storage|Frame Storage|Intenstiy Storage|Description Storage|Time Storage|Size Storage|Action Storage 2|Character Storage 2|Location Storage 2|Frame Storage 2|Intenstiy Storage 2|Description Storage 2|Time Storage 2|Size Storage 2|Track Color Storage|Insert Q Calc 1|Insert Q Calc 2|Insert Q Calc Result|Total # of Cues|Spot 1 Caller Alert Check|Spot 2 Caller Alert Check|Spot 3 Caller Alert Check|Spot 4 Caller Alert Check|All Q Action Storage S1|All Q Character Storage S1|All Q Location Storage S1|All Q Frame Storage S1|All Q Intenstiy Storage S1|All Q Description Storage S1|All Q Time Storage S1|All Q Size Storage S1|All Q Action Storage S2|All Q Character Storage S2|All Q Location Storage S2|All Q Frame Storage S2|All Q Intenstiy Storage S2|All Q Description Storage S2|All Q Time Storage S2|All Q Size Storage S2|All Q Action Storage S3|All Q Character Storage S3|All Q Location Storage S3|All Q Frame Storage S3|All Q Intenstiy Storage S3|All Q Description Storage S3|All Q Time Storage S3|All Q Size Storage S3|All Q Action Storage S4|All Q Character Storage S4|All Q Location Storage S4|All Q Frame Storage S4|All Q Intenstiy Storage S4|All Q Description Storage S4|All Q Time Storage S4|All Q Size Storage S4|Spot 1 Note Alert|Spot 2 Note Alert|Spot 3 Note Alert|Spot 4 Note Alert|Ignore Cue Check|S1 Page Break|S1thru2 Page Break|S1thru3 Page Break|S1thru4 Page Break|S2 Page Break|S3 Page Break|S4 Page Break|Color Alert Storage|Color Alert Storage 2|Ignore Check Storage|Ignore Check Storage 2|Ignore Storage|Ignore Storage 2|S1 PgBrk View|S1thru2 PgBrk View|S1thru3 PgBrk View|S1thru4 PgBrk View|S2 PgBrk View|S3 PgBrk View|S4 PgBrk View|S1 PgBrk Sort|S1thru2 PgBrk Sort|S1thru3 PgBrk Sort|S1thru4 PgBrk Sort|S2 PgBrk Sort|S3 PgBrk Sort|S4 PgBrk Sort"
   };
 
@@ -243,6 +244,7 @@ var FileMaker = (function(){
   function kindOf(cols){
     var has = function(c){ return cols.indexOf(c) >= 0; };
     if (has('FS Q#') || has('S1Action') || has('LQ#')) return 'tracking';
+    if (has('SceneLabel')) return 'scenes';
     if (has('Character Name')) return 'characters';
     if (has('Show Title') || has('Spot 1 Op Name') || has('S1Col1')) return 'setup';
     return null;
@@ -268,7 +270,7 @@ var FileMaker = (function(){
   var num = function(v){ var n = parseFloat(String(v || '').replace(/[^\d.\-]/g, '')); return isNaN(n) ? null : n; };
   function toShow(found, env){
     var pick = function(k){ for (var i = 0; i < found.length; i++) if (found[i].kind === k) return found[i]; return null; };
-    var setupT = pick('setup'), charT = pick('characters'), trackT = pick('tracking'), s = env.blankShow(), i, n;
+    var setupT = pick('setup'), charT = pick('characters'), trackT = pick('tracking'), sceneT = pick('scenes'), s = env.blankShow(), i, n;
     var su = (setupT && setupT.records[0]) || {};
     SHOW.forEach(function(f){ if (su[f[1]] != null) s.meta[f[0]] = line(su[f[1]]); });
     var tr = trackT ? trackT.records : [];
@@ -306,7 +308,12 @@ var FileMaker = (function(){
       if (c && !c.action && c.character && ch && c.character.toUpperCase() === ch.toUpperCase()){ delete c.character; if (!Object.keys(c).length) delete q.cells[sp.id]; } }); });
     if (!s.cues.length) s.cues.push(env.newCue());
     var add = function(list, v){ if (v && list.indexOf(v) < 0) list.push(v); };
-    var scenes = []; s.cues.forEach(function(q){ add(scenes, q.scene); }); s.scenes = scenes;
+    // the SceneList file holds the scenes in show order, with Song? and Act Break? checkboxes; then any other scene the cues use
+    var scenes = [], songs = [], acts = [];
+    if (sceneT) sceneT.records.map(function(r, j){ return {r: r, j: j, n: num(r['Sort#'])}; })
+      .sort(function(a, b){ return (a.n == null ? 1e9 : a.n) - (b.n == null ? 1e9 : b.n) || a.j - b.j; })
+      .forEach(function(e){ var v = line(e.r['SceneLabel']); if (!v) return; add(scenes, v); if (line(e.r['Song?'])) add(songs, v); if (line(e.r['Act Break?'])) add(acts, v); });
+    s.cues.forEach(function(q){ add(scenes, q.scene); }); s.scenes = scenes; s.songs = songs; s.actBreaks = acts;
     var lower = s.actions.map(function(a){ return a.toLowerCase(); });
     s.cues.forEach(function(q){ for (var id in q.cells){ var a = q.cells[id].action; if (a && lower.indexOf(a.toLowerCase()) < 0){ s.actions.push(a); lower.push(a.toLowerCase()); } } });
     var codes = s.sizes.map(function(z){ return z.code.toLowerCase(); });
@@ -358,7 +365,10 @@ var FileMaker = (function(){
         if (!c.character && carried[j][q.id]) r['S' + (j+1) + 'Character'] = carried[j][q.id]; });
       return r;
     });
-    return {setup: mer(setupF, [su]), characters: mer(charF, chars), tracking: mer(trackF, rowsOut), dropped: Math.max(0, s.spots.length - SPOTS)};
+    var sceneF = ['SceneLabel', 'Sort#', 'Song?', 'Act Break?'], allScenes = [];
+    (s.scenes || []).concat(s.cues.map(function(q){ return q.scene; })).forEach(function(v){ if (v && allScenes.indexOf(v) < 0) allScenes.push(v); });
+    var sceneRows = allScenes.map(function(v, i){ return {'SceneLabel': v, 'Sort#': String(i + 1), 'Song?': (s.songs || []).indexOf(v) >= 0 ? 'yes' : '', 'Act Break?': (s.actBreaks || []).indexOf(v) >= 0 ? 'yes' : ''}; });
+    return {setup: mer(setupF, [su]), characters: mer(charF, chars), tracking: mer(trackF, rowsOut), scenes: mer(sceneF, sceneRows), dropped: Math.max(0, s.spots.length - SPOTS)};
   }
 
   return {readFile: readFile, toShow: toShow, fromShow: fromShow, scsu: scsu, kindOf: kindOf, SPOTS: SPOTS};
