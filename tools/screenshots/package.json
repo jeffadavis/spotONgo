@@ -1,0 +1,7 @@
+{
+  "name": "spotongo-screenshots",
+  "private": true,
+  "description": "Takes the website screenshots of spotONgo into docs/screenshots",
+  "scripts": { "shots": "node take-screenshots.js" },
+  "devDependencies": { "playwright": "^1.48.0" }
+}

@@ -3,3 +3,4 @@ __pycache__/
 .DS_Store
 desktop/node_modules/
 desktop/out/
+tools/screenshots/node_modules/

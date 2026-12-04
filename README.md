@@ -69,6 +69,18 @@ Get it from [Releases](https://github.com/jeffadavis/spotONgo/releases/latest):
 each time it opens online. The helper does the same when started. Offline, both run the newest
 version they already have. Updates never modify show files.
 
+## Website screenshots
+
+The download page loads its pictures from `docs/screenshots/` on GitHub, so new screenshots pushed under the
+same names show up there without editing the page (allow a few minutes for caching). To retake them all from the
+current `dist/` (sample show, stand-in Eos console, operator screens, a second computer and the command line GIF):
+
+    python3 build.py
+    cd tools/screenshots && npm install && npx playwright install chromium   (once)
+    node take-screenshots.js
+
+It needs ffmpeg, and spotONgo's helper must not be running (it uses port 8742).
+
 ## Building a release
 
 1. Make changes in `src/`. Run `node tests/collab.test.js` if you touched shared editing, and
