@@ -7,6 +7,7 @@ var FileMaker = (function(){
   var SPOTS = 4;   // Spot On has four spots
   var CELL = [['action','Action'],['character','Character'],['location','Location'],['frame','Frame'],['size','Size'],['time','Time'],['intensity','Intensity'],['note','Description']];
   var SHOW = [['title','Show Title'],['venue','Venue'],['ld','Lighting Designer'],['ald','Assistant LD'],['associateLd','Associate LD'],['programmer','Programmer'],['prodElec','Production Electrician'],['headFront','Head Front Lt'],['producer','Producer']];
+  var LOGO = ['Logo Small','Logo Large'];   // container fields: read from .fmp12 files; Merge files cannot carry pictures
   var SPOT = [['operator','Op Name'],['location','Location'],['type','Type'],['note','Note']];
   /* Spot On's field order, as File › Export Records writes it with Export All (container fields are left out).
      Used for .csv and .tab exports, which carry no field names. */
@@ -273,6 +274,9 @@ var FileMaker = (function(){
     var setupT = pick('setup'), charT = pick('characters'), trackT = pick('tracking'), sceneT = pick('scenes'), s = env.blankShow(), i, n;
     var su = (setupT && setupT.records[0]) || {};
     SHOW.forEach(function(f){ if (su[f[1]] != null) s.meta[f[0]] = line(su[f[1]]); });
+    // the show graphic: Spot On's setup has Logo Small (printed on its sheets) and Logo Large container fields
+    var logo = LOGO.map(function(f){ return String(su[f] || ''); }).filter(function(v){ return /^data:image\//.test(v); })[0];
+    if (logo) s.meta.logo = logo;
     var tr = trackT ? trackT.records : [];
     var used = function(n){ var k = 'S' + n; return ['Op Name','Location','Type','Note'].some(function(f){ return line(su['Spot ' + n + ' ' + f]); })
       || tr.some(function(r){ return CELL.some(function(c){ return line(r[k + c[1]]); }); }); };
@@ -368,7 +372,8 @@ var FileMaker = (function(){
     var sceneF = ['SceneLabel', 'Sort#', 'Song?', 'Act Break?'], allScenes = [];
     (s.scenes || []).concat(s.cues.map(function(q){ return q.scene; })).forEach(function(v){ if (v && allScenes.indexOf(v) < 0) allScenes.push(v); });
     var sceneRows = allScenes.map(function(v, i){ return {'SceneLabel': v, 'Sort#': String(i + 1), 'Song?': (s.songs || []).indexOf(v) >= 0 ? 'yes' : '', 'Act Break?': (s.actBreaks || []).indexOf(v) >= 0 ? 'yes' : ''}; });
-    return {setup: mer(setupF, [su]), characters: mer(charF, chars), tracking: mer(trackF, rowsOut), scenes: mer(sceneF, sceneRows), dropped: Math.max(0, s.spots.length - SPOTS)};
+    return {setup: mer(setupF, [su]), characters: mer(charF, chars), tracking: mer(trackF, rowsOut), scenes: mer(sceneF, sceneRows), dropped: Math.max(0, s.spots.length - SPOTS),
+      logo: /^data:image\//.test(s.meta.logo || '') ? s.meta.logo : ''};   // goes out as a picture file, for Insert › Picture into Logo Small and Logo Large
   }
 
   return {readFile: readFile, toShow: toShow, fromShow: fromShow, scsu: scsu, kindOf: kindOf, SPOTS: SPOTS};

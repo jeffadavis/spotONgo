@@ -56,7 +56,8 @@ Get it from [Releases](https://github.com/jeffadavis/spotONgo/releases/latest):
 - FileMaker Spot On import and export: open a show straight from its setup, characters and tracking FileMaker files
   (`.fmp12`), plus its SceneList file, or from File › Export Records exports (Merge `.mer`, Excel, or `.csv`). Export writes four Merge files
   that FileMaker's Import Records lines up by field name
-- Clean and Classic print layouts on letter paper (portrait per spot, landscape master)
+- Clean and Classic print layouts on letter paper (portrait per spot, landscape master), with the show graphic (logo) from Show setup
+  at the top. It comes in from Spot On's Logo Small field, and export saves it as a picture file to insert back into FileMaker
 - Live Eos follow over OSC (TCP, SLIP) with cue highlight and cue/label pull
 - Operator screens for iPad and iPhone served by the helper on the show network
 - Read-only Viewer mode for the spot caller

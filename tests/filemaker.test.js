@@ -60,6 +60,17 @@ const cellsBySpot = s => s.cues.map(q => s.spots.map(p => q.cells[p.id] || null)
   assert(FileMaker.fromShow(back2).tracking.split('\r')[3].split('","')[10] === 'NELL', 'carried character goes back to FileMaker');
   assert(FileMaker.fromShow(s).tracking.split('\r')[4].split('","')[10] === '', 'nothing carried once the spot is out');
 
+  // show graphic: Spot On's Logo Small (else Logo Large) container field becomes the show graphic, and goes back out as a picture
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  const jpg = 'data:image/jpeg;base64,/9j/4AAQ';
+  const withLogo = rec => FileMaker.toShow([{kind: 'setup', columns: Object.keys(rec), records: [rec]}], env).meta.logo;
+  assert.strictEqual(withLogo({'Show Title': 'L', 'Logo Large': jpg, 'Logo Small': png}), png, 'Logo Small is the show graphic');
+  assert.strictEqual(withLogo({'Show Title': 'L', 'Logo Large': jpg}), jpg, 'Logo Large when there is no Logo Small');
+  assert.strictEqual(withLogo({'Show Title': 'L', 'Logo Small': '1B6880'}), undefined, 'a container that is not a picture is left out');
+  assert.strictEqual(FileMaker.fromShow({...s, meta: {...s.meta, logo: png}}).logo, png, 'export hands back the show graphic');
+  assert.strictEqual(out.logo, '', 'no show graphic, no picture file');
+  assert(!out.setup.includes('Logo'), 'Merge files leave the logo fields alone');
+
   // .csv with no field names: Spot On's own field order, picked by column count
   const csvRow = (k, vals) => { const cols = { characters: 6, setup: 67, tracking: 160 }[k], r = Array(cols).fill(''); for (const [i, v] of Object.entries(vals)) r[i] = v; return r.map(v => '"' + v + '"').join(','); };
   const plainCsv = [
@@ -85,8 +96,8 @@ const cellsBySpot = s => s.cues.map(q => s.spots.map(p => q.cells[p.id] || null)
     const files = fs.readdirSync(dir).filter(f => /\.(fmp12|mer|csv|xlsx)$/i.test(f)), all = [];
     for (const f of files) all.push(...await FileMaker.readFile(f, fs.readFileSync(path.join(dir, f))));
     const real = FileMaker.toShow(all, env);
-    console.log(`  ${dir}: ${real.meta.title || '(no title)'}, ${real.spots.length} spots, ${real.characters.length} characters, ${real.cues.length} cues`);
-    const again = FileMaker.toShow(await Promise.all(Object.entries(FileMaker.fromShow(real)).filter(([k]) => k !== 'dropped').map(([k, t]) => FileMaker.readFile(k + '.mer', enc(t)))).then(l => l.flat()), env);
+    console.log(`  ${dir}: ${real.meta.title || '(no title)'}, ${real.spots.length} spots, ${real.characters.length} characters, ${real.cues.length} cues${real.meta.logo ? ', show graphic ' + Math.round(real.meta.logo.length * 3 / 4 / 1024) + ' KB' : ''}`);
+    const again = FileMaker.toShow(await Promise.all(Object.entries(FileMaker.fromShow(real)).filter(([k]) => k !== 'dropped' && k !== 'logo').map(([k, t]) => FileMaker.readFile(k + '.mer', enc(t)))).then(l => l.flat()), env);
     assert.deepStrictEqual(cellsBySpot(again).map(r => r.map(c => c && plain(c))), cellsBySpot(real).map(r => r.map(c => c && plain(c))), 'real show survives export and import');
   }
   console.log('filemaker tests passed');

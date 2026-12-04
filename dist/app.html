@@ -176,6 +176,9 @@ table.list{border-collapse:collapse;width:100%;background:var(--panel);border:1p
 .list td input,.list td textarea{width:100%}
 .photo{width:56px;height:56px;border-radius:6px;object-fit:cover;background:var(--field);display:block;border:1px solid var(--line)}
 .ph{display:grid;place-items:center;width:56px;height:56px;border-radius:6px;border:1px dashed var(--line);color:var(--mute);font-size:11px;cursor:pointer;text-align:center}
+.logobox{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:6px 0 4px}
+.logobox img.logo{max-width:320px;max-height:90px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:6px;padding:6px;cursor:pointer;display:block}
+.logobox .ph.logo{width:220px;height:70px}
 .num-r{text-align:right;font-variant-numeric:tabular-nums}
 /* print preview */
 .printctl{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:12px max(2vw,14px);border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:2}
@@ -262,7 +265,12 @@ body.viewer td.num{cursor:default}
 .sheet td.lq small{display:block;font-size:9px;line-height:1.15;color:#444;margin-top:2px;overflow-wrap:anywhere}
 .sheet td.ac{text-align:center;font:700 8px/1.1 "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif;text-transform:uppercase;border-right:1px solid #999}
 .sheet td.ac svg{display:block;margin:0 auto 1px}
-.sheet td.chr{font:700 14px/1.1 "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif;text-transform:uppercase}
+.sheet td.chr{font:700 14px/1.1 "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif;text-transform:uppercase;overflow-wrap:anywhere;overflow:hidden}
+.sheet td.chr.lg{font-size:12.5px}.sheet td.chr.xl{font-size:11px}
+.sheet.wide td.chr{font-size:12px}.sheet.wide td.chr.lg{font-size:10.5px}.sheet.wide td.chr.xl{font-size:9.5px}
+.sheet .sh.hl{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px}
+.sheet .sh.hl .shl{justify-self:start;min-width:0}
+.sheet img.slogo{display:block;max-width:100%;max-height:46px;object-fit:contain}
 .sheet td.int{font:700 14px/1 "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif;text-align:right}
 .sheet td.tm{text-align:right;font-size:10.5px}
 .sheet td.c,.sheet td.sz{font-size:10px;text-align:center}
@@ -299,6 +307,12 @@ body.viewer td.num{cursor:default}
 .sheet.classic td.ac{font:700 9px/1.1 "Gill Sans","Gill Sans MT",Calibri,sans-serif;text-transform:uppercase}
 .sheet.classic td.ac.bo{background:#f7b4b4}
 .sheet.classic td.chr{font:700 13px/1.1 "Gill Sans","Gill Sans MT",Calibri,sans-serif;text-transform:uppercase}
+.sheet.classic td.chr.lg{font-size:11.5px}.sheet.classic td.chr.xl{font-size:10px}
+.sheet.classic.wide td.chr{font-size:11px}.sheet.classic.wide td.chr.lg{font-size:9.5px}.sheet.classic.wide td.chr.xl{font-size:8.5px}
+.sheet.classic .ch3.hl{grid-template-columns:1.1fr .7fr 1.4fr minmax(0,1.1fr)}
+.sheet.classic .clogo{display:grid;justify-items:end;gap:6px;min-width:0}
+.sheet.classic .clogo img.slogo{max-height:52px;margin-left:auto}
+.sheet.classic .clogo .sfrom{justify-self:end;grid-column:auto}
 .sheet.classic td.fr.al{background:#f9cfe0}
 .sheet.classic td.nt,.sheet.classic td.lo{font-size:10px}
 .sheet.classic tr.sc td{background:#c9ecf8;color:#111;font:400 11px/1 "Gill Sans","Gill Sans MT",Calibri,sans-serif;text-transform:none;padding:4px;border-top:1px solid #111}
@@ -361,13 +375,13 @@ body.viewer td.num{cursor:default}
 <div class="toast" id="toast"></div>
 <div class="drop" id="drop">Drop a show file to open it</div>
 <input type="file" id="fileIn" accept=".spoton,.spotshow,.json,application/json" hidden>
-<input type="file" id="photoIn" accept="image/*" hidden>
+<input type="file" id="photoIn" accept="image/*" hidden><input type="file" id="logoIn" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
 <input type="file" id="eosIn" accept=".csv,.asc,.txt,text/plain,text/csv" hidden>
 <input type="file" id="fmIn" accept=".fmp12,.mer,.csv,.tab,.txt,.xlsx" multiple hidden>
 <script>
 {
 const FORMAT_VERSION = 2;
-const APP_VERSION = '0.7.0';
+const APP_VERSION = '0.8.0';
 const EXT = '.spoton';
 const DEFAULT_ACTIONS = ['Pick Up','Fade Out','Fade Up','Fade Down','Fade in Place','Bump Up','Bump Out','Swap to','Slide to','Stay with','Iris In','Iris Out','Iris/Fade Up','Iris/Fade Dn','Iris/Fade Out','Iris/Bump Dn','Iris to Include','Iris to Both','Up & Out','Dump & Restore','Crossfade Up','Crossfade Dn','Bump Color','Roll Color','Change Color','Ballyhoo','Dip','Bump Dn','Dip Out and Up'];
 const DEFAULT_SIZES = [['Head','Face only'],['H&S','Head & shoulders'],['HB','Half body, bottom of spot at waist'],['3/4','Bottom of spot at knees'],['FB','Full body, include feet'],['Both','Include both performers']].map(([code,desc])=>({code,desc}));
@@ -384,7 +398,7 @@ const inFrame = (() => { try { return window.self !== window.top; } catch { retu
 /* ---------- show model ---------- */
 function newSpot(n){ return {id:uid(), name:'Spot '+n, operator:'', channel:'', location:'', type:'', note:'', permColor:'', frontFrame:'', diffusion:'', frames:['','','','','','']}; }
 function blankShow(){
-  return {formatVersion:FORMAT_VERSION, savedBy:'', meta:Object.fromEntries(SHOW_FIELDS.map(([k])=>[k,''])),
+  return {formatVersion:FORMAT_VERSION, savedBy:'', meta:{...Object.fromEntries(SHOW_FIELDS.map(([k])=>[k,''])), logo:''},
     spots:[newSpot(1),newSpot(2)], characters:[], scenes:[], songs:[], actBreaks:[], actions:[...DEFAULT_ACTIONS], sizes:DEFAULT_SIZES.map(s=>({...s})),
     recipients:[...DEFAULT_RECIPIENTS], colors:[], cues:[newCue()]};
 }
@@ -1063,6 +1077,9 @@ function missingColors(){ const have = new Set(show.colors.map(c=>c.name.toLower
 function setupView(){
   return `<h1 class="vt">Show setup</h1><p class="hint">Saved inside the show file. Lists here feed the dropdowns on the cue sheet.</p>
   <h3>Show information</h3><div class="formgrid">${SHOW_FIELDS.map(([k,l])=>`<label class="f">${l}<input data-m="${k}" value="${esc(show.meta[k])}"></label>`).join('')}</div>
+  <h3>Show graphic</h3><p class="hint">The show's logo or title art, printed at the top of the Clean and Classic sheets. It comes in from Spot On's Logo Small (or Logo Large) field and is saved inside the show file.</p>
+  <div class="logobox">${okLogo(show.meta.logo)?`<img class="logo" src="${esc(show.meta.logo)}" alt="Show graphic" data-act="logo">`:`<div class="ph logo" data-act="logo" role="button" tabindex="0">Add a show graphic</div>`}
+   <div class="btnrow"><button data-act="logo">${okLogo(show.meta.logo)?'Change…':'Choose image…'}</button>${okLogo(show.meta.logo)?'<button class="ghost" data-act="logoDel">Remove</button>':''}</div></div>
   <h3>Followspots</h3><div class="cards">${show.spots.map((p,i)=>`<div class="card" data-sp="${p.id}">
     <div class="hd"><input data-p="name" value="${esc(p.name)}" aria-label="Spot name"><button data-act="spotUp" ${i?'':'disabled'} aria-label="Move left">←</button><button data-act="spotDel">Remove</button></div>
     <div class="formgrid" style="grid-template-columns:1fr 1fr">${SPOT_FIELDS.map(([k,l])=>`<label class="f">${l}<input data-p="${k}" value="${esc(p[k])}"${GEL_FIELDS.includes(k)?` list="dlGels" title="${esc(gelTip(p[k]))}"`:''}></label>`).join('')}</div>
@@ -1158,11 +1175,16 @@ function gelHexes(sp, v){ v=(v||'').trim(); if(!v) return [];
 function gelBg(hexes){ return !hexes.length ? '' : hexes.length===1 ? hexes[0] : `linear-gradient(90deg,${hexes.join(',')})`; }
 function inkFor(hexes){ if(!hexes.length) return '#111'; const lum = hexes.map(h=>{ const n=parseInt(h.slice(1),16), r=(n>>16)&255, g=(n>>8)&255, b=n&255; return .2126*r+.7152*g+.0722*b; }); return lum.reduce((a,b)=>a+b,0)/lum.length < 140 ? '#fff' : '#111'; }
 const okHex = h => /^#[0-9a-f]{6}$/i.test(h||'');
+const okLogo = v => /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(v||'');
+const sheetLogo = () => okLogo(show.meta.logo) ? `<img class="slogo" src="${show.meta.logo}" alt="">` : '';
+/* character names on sheets: long single words get a smaller size so they wrap inside their column */
+const chrFit = v => { const w = Math.max(0, ...String(v||'').split(/[\s\/-]+/).map(x=>x.length)); return w>=13 ? ' xl' : w>=10 ? ' lg' : ''; };
+const slashWrap = h => h.replace(/\//g, '/<wbr>');   // EDWARD/VALET wraps after the slash, not mid-name
 function sheetHead(title, spots){
   const m = show.meta, sp = spots.length===1 ? spots[0] : null;
   const crew = [m.ld&&'LD: '+m.ld, m.ald&&'ALD: '+m.ald].filter(Boolean).join(' · ');
   const frames = sp ? sp.frames.map((f,i)=>f?`${i+1}: ${esc(f)}`:'').filter(Boolean).join(' &nbsp; ') : '';
-  return `<div class="sh"><h1>Followspot Cue Sheet – ${esc(title)}</h1><div class="sub">${esc(m.title||'Untitled show')}${m.venue?' | '+esc(m.venue):''}${crew?' | '+esc(crew):''}${m.sheetsFrom?' | Sheets from: '+esc(m.sheetsFrom):''}</div></div>
+  return `<div class="sh${okLogo(m.logo)?' hl':''}">${okLogo(m.logo)?`<div class="shl">${sheetLogo()}</div>`:''}<div class="sht"><h1>Followspot Cue Sheet – ${esc(title)}</h1><div class="sub">${esc(m.title||'Untitled show')}${m.venue?' | '+esc(m.venue):''}${crew?' | '+esc(crew):''}${m.sheetsFrom?' | Sheets from: '+esc(m.sheetsFrom):''}</div></div>${okLogo(m.logo)?'<div></div>':''}</div>
    <div class="meta"><div class="legend">${frames?`<span><b>Frames</b> ${frames}</span>`:''}<span><b>Sizes</b> ${show.sizes.filter(s=>s.code).map(s=>`${esc(s.code)} = ${esc(s.desc)}`).join(' · ')}</span></div>
    <div class="who">${spots.map(p=>`${esc(p.operator||p.name)}${p.location?' – '+esc(p.location):''}${p.channel?` <i>– Ch: ${esc(p.channel)}</i>`:''}`).join('<br>')}</div></div>`;
 }
@@ -1185,7 +1207,7 @@ function sheetsHTML(){
   const shown = (q,p) => { const c = q.cells[p.id], d = D[q.id][p.id]; return hasAny(c) && (!printOnOff || d.starting || d.ending); };
   const cellTds = (q,p,first) => { const c = q.cells[p.id]||{}, d = D[q.id][p.id];
     if (!shown(q,p)) return `<td class="ac${first?'':' sep'}"></td><td></td><td></td><td></td><td></td><td></td><td></td>`;
-    return `<td class="ac${first?'':' sep'}">${sheetIcon(c,d)}${esc(c.action)}</td><td class="chr">${tr(c.character, d.tc)}</td><td class="sz">${tr(c.size, d.ts)}</td><td class="c">${tr(c.frame, d.tf)}</td>`+
+    return `<td class="ac${first?'':' sep'}">${sheetIcon(c,d)}${esc(c.action)}</td><td class="chr${chrFit(c.character||d.tc)}">${slashWrap(tr(c.character, d.tc))}</td><td class="sz">${tr(c.size, d.ts)}</td><td class="c">${tr(c.frame, d.tf)}</td>`+
       `<td class="int">${esc(c.intensity)}</td><td class="tm">${esc(c.time)}</td><td class="nt">${c.location?`<b>${esc(c.location)}</b>`:''}${esc(c.note)}</td>`; };
   const colsFor = n => { const w = x => (x/n).toFixed(2)+'%'; return `<col style="width:${n>1?96:120}px">` + Array(n).fill(`<col style="width:${n>1?46:58}px"><col style="width:${w(18)}"><col style="width:${w(6)}"><col style="width:${w(13)}"><col style="width:${w(7)}"><col style="width:${w(6)}"><col>`).join(''); };
   const head = n => `<tr><th>CUE #</th>${Array(n).fill('<th>ACTION</th><th style="text-align:left">CHARACTER</th><th>SIZE</th><th>COLOR</th><th style="text-align:right">INT</th><th style="text-align:right">TIME</th><th style="text-align:left">LOCATION / NOTE</th>').join('')}</tr>`;
@@ -1209,12 +1231,13 @@ function classicSheets(spots, D, shown, date){
   const SN = spotNums();
   const m = show.meta;
   const headFor = (title, ps) => { const sp = ps[0];
-    return `<div class="ch3"><div><div class="ct">${esc(m.title||'Untitled show')}</div><div class="cw">${esc(m.venue)}${m.ld?'<br>LD: '+esc(m.ld):''}${m.ald?'<br>ALD: '+esc(m.ald):''}</div>
+    return `<div class="ch3${okLogo(m.logo)?' hl':''}"><div><div class="ct">${esc(m.title||'Untitled show')}</div><div class="cw">${esc(m.venue)}${m.ld?'<br>LD: '+esc(m.ld):''}${m.ald?'<br>ALD: '+esc(m.ald):''}</div>
       ${ps.map(p=>`<div class="cop"><b>OPERATOR${ps.length>1?' · '+esc(p.name.toUpperCase()):''}:</b>${esc(p.operator)}${p.channel?' · Ch '+esc(p.channel):''}</div>`).join('')}</div>
       <div class="cmid"><div class="s">${esc(title)}</div><div class="k">FOLLOWSPOT CUE SHEET</div></div>
       <div class="cleg"><div class="lb">COLOR<br>FRAMES</div><div>${sp.frames.map((f,i)=>f?`${i+1}: ${esc(f)}`:'').filter(Boolean).join('<br>')||'—'}</div>
         <div><span class="lb" style="display:inline-block;margin-right:6px">IRIS<br>SIZES</span><span style="display:inline-block;vertical-align:top">${show.sizes.filter(z=>z.code).map(z=>`${esc(z.code)}: ${esc(z.desc).toUpperCase()}`).join('<br>')}</span></div>
-        ${m.sheetsFrom?`<div class="sfrom">SHEETS FROM:<br><b>${esc(m.sheetsFrom)}</b></div>`:''}</div></div>`; };
+        ${m.sheetsFrom&&!okLogo(m.logo)?`<div class="sfrom">SHEETS FROM:<br><b>${esc(m.sheetsFrom)}</b></div>`:''}</div>
+      ${okLogo(m.logo)?`<div class="clogo">${sheetLogo()}${m.sheetsFrom?`<div class="sfrom">SHEETS FROM:<br><b>${esc(m.sheetsFrom)}</b></div>`:''}</div>`:''}</div>`; };
   const cols = n => `<col style="width:${n>1?58:66}px">` + Array(n).fill(`<col style="width:${(10/n).toFixed(1)}%"><col style="width:${(6/n).toFixed(1)}%"><col style="width:${(16/n).toFixed(1)}%"><col style="width:${(7/n).toFixed(1)}%"><col style="width:${(6/n).toFixed(1)}%"><col style="width:${(5.5/n).toFixed(1)}%"><col style="width:${(14/n).toFixed(1)}%"><col>`).join('');
   const head = n => `<tr><th>LQ</th>${Array(n).fill('<th>ACTION</th><th>INT</th><th>CHARACTER</th><th>FRAME</th><th>SIZE</th><th>TIME</th><th>LOCATION</th><th>NOTE</th>').join('')}</tr>`;
   const body = ps => { let prev = null; const last = {}, n = ps.length*8+1;
@@ -1223,7 +1246,7 @@ function classicSheets(spots, D, shown, date){
       return h + `<tr><td class="lq">${esc(q.lq)}<small>${SN[q.id]||''}</small></td>` + ps.map((p,j)=>{ const c = q.cells[p.id]||{}, d = D[q.id][p.id], sep = j ? ' sep' : '';
         if (!shown(q,p)) return `<td class="ac${sep}"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>`;
         const fr = (c.frame||'').trim(), al = fr && fr !== last[p.id]; if (fr) last[p.id] = fr;
-        return `<td class="ac${sep}${/^bump (out|dn)/i.test(c.action||'')?' bo':''}">${c.action?icon(d.cat,22,isBump(c.action))+'<br>':''}${esc(c.action)}</td><td>${esc(c.intensity)}</td><td class="chr">${esc(c.character)}</td><td class="fr${al?' al':''}">${esc(c.frame)}</td><td>${esc(c.size)}</td><td>${esc(c.time)}</td><td class="lo">${esc(c.location)}</td><td class="nt">${esc(c.note)}</td>`; }).join('') + '</tr>'; }).join(''); };
+        return `<td class="ac${sep}${/^bump (out|dn)/i.test(c.action||'')?' bo':''}">${c.action?icon(d.cat,22,isBump(c.action))+'<br>':''}${esc(c.action)}</td><td>${esc(c.intensity)}</td><td class="chr${chrFit(c.character)}">${slashWrap(esc(c.character))}</td><td class="fr${al?' al':''}">${esc(c.frame)}</td><td>${esc(c.size)}</td><td>${esc(c.time)}</td><td class="lo">${esc(c.location)}</td><td class="nt">${esc(c.note)}</td>`; }).join('') + '</tr>'; }).join(''); };
   const foot = `<div class="foot"><span>${esc(date)}</span><span>${esc(m.title||'')}</span></div>`;
   if (printMode==='master' && spots.length>1){ const groups = []; for (let i=0;i<spots.length;i+=2) groups.push(spots.slice(i,i+2));
     return groups.map(g=>`<div class="sheet classic wide">${headFor('MASTER', g)}<table><colgroup>${cols(g.length)}</colgroup><thead>${head(g.length)}</thead><tbody>${body(g)}</tbody>${tfoot(cols(g.length), foot)}</table></div>`).join('') + `<div class="pfoot">${foot}</div>`; }
@@ -1532,6 +1555,7 @@ var FileMaker = (function(){
   var SPOTS = 4;   // Spot On has four spots
   var CELL = [['action','Action'],['character','Character'],['location','Location'],['frame','Frame'],['size','Size'],['time','Time'],['intensity','Intensity'],['note','Description']];
   var SHOW = [['title','Show Title'],['venue','Venue'],['ld','Lighting Designer'],['ald','Assistant LD'],['associateLd','Associate LD'],['programmer','Programmer'],['prodElec','Production Electrician'],['headFront','Head Front Lt'],['producer','Producer']];
+  var LOGO = ['Logo Small','Logo Large'];   // container fields: read from .fmp12 files; Merge files cannot carry pictures
   var SPOT = [['operator','Op Name'],['location','Location'],['type','Type'],['note','Note']];
   /* Spot On's field order, as File › Export Records writes it with Export All (container fields are left out).
      Used for .csv and .tab exports, which carry no field names. */
@@ -1798,6 +1822,9 @@ var FileMaker = (function(){
     var setupT = pick('setup'), charT = pick('characters'), trackT = pick('tracking'), sceneT = pick('scenes'), s = env.blankShow(), i, n;
     var su = (setupT && setupT.records[0]) || {};
     SHOW.forEach(function(f){ if (su[f[1]] != null) s.meta[f[0]] = line(su[f[1]]); });
+    // the show graphic: Spot On's setup has Logo Small (printed on its sheets) and Logo Large container fields
+    var logo = LOGO.map(function(f){ return String(su[f] || ''); }).filter(function(v){ return /^data:image\//.test(v); })[0];
+    if (logo) s.meta.logo = logo;
     var tr = trackT ? trackT.records : [];
     var used = function(n){ var k = 'S' + n; return ['Op Name','Location','Type','Note'].some(function(f){ return line(su['Spot ' + n + ' ' + f]); })
       || tr.some(function(r){ return CELL.some(function(c){ return line(r[k + c[1]]); }); }); };
@@ -1893,7 +1920,8 @@ var FileMaker = (function(){
     var sceneF = ['SceneLabel', 'Sort#', 'Song?', 'Act Break?'], allScenes = [];
     (s.scenes || []).concat(s.cues.map(function(q){ return q.scene; })).forEach(function(v){ if (v && allScenes.indexOf(v) < 0) allScenes.push(v); });
     var sceneRows = allScenes.map(function(v, i){ return {'SceneLabel': v, 'Sort#': String(i + 1), 'Song?': (s.songs || []).indexOf(v) >= 0 ? 'yes' : '', 'Act Break?': (s.actBreaks || []).indexOf(v) >= 0 ? 'yes' : ''}; });
-    return {setup: mer(setupF, [su]), characters: mer(charF, chars), tracking: mer(trackF, rowsOut), scenes: mer(sceneF, sceneRows), dropped: Math.max(0, s.spots.length - SPOTS)};
+    return {setup: mer(setupF, [su]), characters: mer(charF, chars), tracking: mer(trackF, rowsOut), scenes: mer(sceneF, sceneRows), dropped: Math.max(0, s.spots.length - SPOTS),
+      logo: /^data:image\//.test(s.meta.logo || '') ? s.meta.logo : ''};   // goes out as a picture file, for Insert › Picture into Logo Small and Logo Large
   }
 
   return {readFile: readFile, toShow: toShow, fromShow: fromShow, scsu: scsu, kindOf: kindOf, SPOTS: SPOTS};
@@ -1930,13 +1958,13 @@ function fmView(){
       ${s.spots.length} spot${s.spots.length>1?'s':''} (${s.spots.map(p=>esc(p.operator||p.name)).join(', ')}) · ${s.characters.length} characters · ${got('tracking')?s.cues.length:0} cues, ${rows} spot actions · ${s.cues.filter(q=>q.rehNote||q.callerNote).length} notes${got('scenes')?` · ${s.scenes.length} scenes, ${s.songs.length} songs`:''}</p>
       ${missing.length?`<p class="hint">Still missing: ${missing.join(' and ')}. You can open without ${missing.length>1?'them':'it'}, or add ${missing.length>1?'them':'it'} first.</p>`:''}
       <div class="btnrow" style="margin-top:8px"><button class="pri" data-act="fmOpen">Open as a new show</button></div>
-      <p class="hint">Opens as a new, unsaved show, with actor photos stored in the FileMaker file. Show logos and page breaks stay in FileMaker. Save it to keep it.</p>`;
+      <p class="hint">Opens as a new, unsaved show, with actor photos and the show logo (as the show graphic) stored in the FileMaker file. Page breaks stay in FileMaker. Save it to keep it.</p>`;
   }
   h += `<h3 style="margin-top:28px">Export to FileMaker</h3>
-   <p class="hint">Saves four Merge files (.mer) for this show: setup, characters, tracking and scenes (for the SceneList file, with Song? and Act Break?). Spot On has room for 4 spots${show.spots.length>FileMaker.SPOTS?`, so only the first 4 of this show's ${show.spots.length} go out`:''}.</p>
-   <div class="btnrow" style="margin:10px 0"><button class="pri" data-act="fmExport">Export 4 files for FileMaker…</button></div>
+   <p class="hint">Saves four Merge files (.mer) for this show: setup, characters, tracking and scenes (for the SceneList file, with Song? and Act Break?)${okLogo(show.meta.logo)?', plus the show graphic as a picture file, since Merge files cannot carry pictures':''}. Spot On has room for 4 spots${show.spots.length>FileMaker.SPOTS?`, so only the first 4 of this show's ${show.spots.length} go out`:''}.</p>
+   <div class="btnrow" style="margin:10px 0"><button class="pri" data-act="fmExport">Export ${okLogo(show.meta.logo)?5:4} files for FileMaker…</button></div>
    <p class="hint" style="max-width:760px">In FileMaker, for each Spot On file: choose File › Import Records › File… and pick the matching .mer file. In the dialog, set Arrangement to <b>Matching names</b> and Character set to <b>Unicode (UTF-8)</b>.<br>
-   • <b>Setup:</b> choose <b>Update existing records in found set</b>, so the logos stay. If FileMaker says there are no records to update (the one-file Spot On keeps setup in global fields), use <b>Add new records</b>.<br>
+   • <b>Setup:</b> choose <b>Update existing records in found set</b>, so the logos stay. To send a new show graphic, click Spot On's Logo Small field (and Logo Large, if you use it), choose Insert › Picture… and pick the exported logo file. If FileMaker says there are no records to update (the one-file Spot On keeps setup in global fields), use <b>Add new records</b>.<br>
    • <b>Characters</b>, <b>Tracking</b> and <b>Scenes:</b> first show all records and choose Records › Delete All Records (or start from an empty copy of Spot On), then import with <b>Add new records</b>.</p>`;
   return h;
 }
@@ -1951,13 +1979,16 @@ async function fmOpen(){
 async function fmExport(){
   const out = FileMaker.fromShow(show), base = (show.meta.title||'Untitled show').replace(/[\\/:*?"<>|]+/g,'').trim();
   const files = ['setup','characters','tracking','scenes'].map(k=>[`${base} ${k}.mer`, out[k]]);
+  if (out.logo){ const [, type, b64] = out.logo.match(/^data:(image\/\w+);base64,(.*)$/s) || [];
+    if (b64){ const bin = atob(b64), u = new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i);
+      files.push([`${base} logo.${type==='image/jpeg'?'jpg':type.slice(6)}`, new Blob([u], {type})]); } }
   if (canFSA && 'showDirectoryPicker' in window){
     try { const dir = await showDirectoryPicker({mode:'readwrite'});
       for (const [n, text] of files){ const h = await dir.getFileHandle(n, {create:true}), w = await h.createWritable(); await w.write(text); await w.close(); }
-      toast('Saved 4 files for FileMaker'); return; }
+      toast(`Saved ${files.length} files for FileMaker`); return; }
     catch(e){ if (e.name==='AbortError') return; }
   }
-  for (const [n, text] of files){ await saveDownload(n, text, 'text/plain;charset=utf-8'); await new Promise(r=>setTimeout(r, 400)); }
+  for (const [n, text] of files){ await saveDownload(n, text, text instanceof Blob ? text.type : 'text/plain;charset=utf-8'); await new Promise(r=>setTimeout(r, 400)); }
 }
 function importView(){
   const s = EI.scan;
@@ -2243,6 +2274,8 @@ main.addEventListener('click', async e=>{
     case 'chDel': if (await ask(`Remove ${show.characters[ci].character||'this character'} from the list? Cue rows keep the name.`,'Remove')) mutate(()=>show.characters.splice(ci,1)); break;
     case 'chUp': mutate(()=>{ const [c]=show.characters.splice(ci,1); show.characters.splice(ci-1,0,c); }); break;
     case 'phDel': mutate(()=>show.characters[ci].photo=''); break;
+    case 'logo': $('#logoIn').value=''; $('#logoIn').click(); break;
+    case 'logoDel': mutate(()=>show.meta.logo=''); break;
     case 'photo': photoFor = chId; $('#photoIn').value=''; $('#photoIn').click(); break;
     case 'chFill': { const have = new Set(show.characters.map(c=>c.character.toUpperCase()));
       const names = [...new Set(show.cues.flatMap(q=>Object.values(q.cells).map(c=>(c.character||'').toUpperCase().trim())))].filter(n=>n && !n.includes('/') && !have.has(n));
@@ -2288,6 +2321,12 @@ main.addEventListener('drop', async e=>{
   }
 });
 main.addEventListener('dragend', ()=>{ drag = null; clearDrop(); main.querySelectorAll('tr.dragging').forEach(x=>x.classList.remove('dragging')); });
+/* show graphic: kept sharp enough to print (up to 1200 px wide), PNG when it may be transparent */
+$('#logoIn').addEventListener('change', e=>{ const f=e.target.files[0]; if(!f) return; const img=new Image();
+  img.onload=()=>{ const s=Math.min(1,1200/img.width,600/img.height), c=document.createElement('canvas'); c.width=Math.round(img.width*s); c.height=Math.round(img.height*s); c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const url = /png|gif|webp/.test(f.type) ? c.toDataURL('image/png') : c.toDataURL('image/jpeg',.9); URL.revokeObjectURL(img.src); mutate(()=>{ show.meta.logo = url; }); };
+  img.onerror=()=>{ URL.revokeObjectURL(img.src); toast('That file is not a picture spotONgo can read'); };
+  img.src=URL.createObjectURL(f); });
 $('#photoIn').addEventListener('change', e=>{ const f=e.target.files[0]; if(!f||!photoFor) return; const img=new Image();
   img.onload=()=>{ const s=Math.min(1,240/Math.max(img.width,img.height)), c=document.createElement('canvas'); c.width=img.width*s; c.height=img.height*s; c.getContext('2d').drawImage(img,0,0,c.width,c.height);
     const url=c.toDataURL('image/jpeg',.82); URL.revokeObjectURL(img.src); mutate(()=>{ const ch=show.characters.find(x=>x.id===photoFor); if(ch) ch.photo=url; }); };
