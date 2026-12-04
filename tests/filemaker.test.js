@@ -33,13 +33,14 @@ const cellsBySpot = s => s.cues.map(q => s.spots.map(p => q.cells[p.id] || null)
   q3.scene = 'SONG'; q3.cells[s.spots[1].id] = {action: 'Pick Up', character: 'TOM', frame: '1+2'};
   q4.scene = 'SONG'; q4.fsq = '3'; q4.cells[s.spots[0].id] = {action: 'Fade Out', intensity: '0%'}; q4.rehGiven = true; q4.callerNote = 'Warn';
   s.cues = [q1, q2, q3, q4];
+  s.scenes = ['ACT I', 'PROLOGUE']; s.songs = ['SONG']; s.actBreaks = ['ACT I'];
   const out = FileMaker.fromShow(s);
   assert(out.setup.startsWith('"Show Title","Venue"'), 'setup header');
   assert(out.tracking.includes('"Late\x0Bon this"'), 'returns in a field are vertical tabs');
   assert(out.tracking.includes('\r"2.1","2.5",'), 'a new cue is numbered between its neighbours');
   const found = [];
-  for (const k of ['setup', 'characters', 'tracking']) found.push(...await FileMaker.readFile('Test Show ' + k + '.mer', enc(out[k])));
-  assert.deepStrictEqual(found.map(t => t.kind), ['setup', 'characters', 'tracking']);
+  for (const k of ['setup', 'characters', 'tracking', 'scenes']) found.push(...await FileMaker.readFile('Test Show ' + k + '.mer', enc(out[k])));
+  assert.deepStrictEqual(found.map(t => t.kind), ['setup', 'characters', 'tracking', 'scenes']);
   const back = FileMaker.toShow(found, env);
   assert.deepStrictEqual(plain(back.meta), {title: 'Test Show', venue: 'Main Stage', ld: 'Pat Lee', ald: 'Sam Roe'});
   assert.deepStrictEqual(plain(back.spots), plain(s.spots).map(p => ({...p, frames: p.frames})));
@@ -48,7 +49,8 @@ const cellsBySpot = s => s.cues.map(q => s.spots.map(p => q.cells[p.id] || null)
     [['1', '1', 'PROLOGUE', '4', '', [], false, false, ''], ['2', '2', 'PROLOGUE', '', 'Late\non this', ['Spot 1', 'ALD'], true, false, ''],
      ['2.5', '2.1', 'SONG', '', '', [], false, false, ''], ['3', '3', 'SONG', '', '', [], false, true, 'Warn']]);
   assert.deepStrictEqual(cellsBySpot(back), cellsBySpot(s));
-  assert.deepStrictEqual(back.scenes, ['PROLOGUE', 'SONG']);
+  assert.deepStrictEqual(back.scenes, ['ACT I', 'PROLOGUE', 'SONG'], 'scene list order, then scenes only the cues use');
+  assert.deepStrictEqual([back.songs, back.actBreaks], [['SONG'], ['ACT I']], 'Song? and Act Break? checkboxes');
   assert(back.actions.includes('Fade Down') && back.sizes.some(z => z.code === 'HB'));
 
   // Spot On repeats a spot's character while it is up: it comes in carried (greyed), and goes back out filled in
