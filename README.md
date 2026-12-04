@@ -49,6 +49,9 @@ Get it from [Releases](https://github.com/jeffadavis/spotONgo/releases/latest):
 - Command line for fast cue entry with Eos keyboard habits (`A 75 I 3 W nell L DSR`). Press `~` to turn it on,
   `?` for the keys. Leave the action off and it is worked out from what changed (pick up, fade out, bump, swap, iris)
 - Eos import from ASCII (USITT) or CSV exports, with palette names and color swatches
+- FileMaker Spot On import and export: open a show straight from its setup, characters and tracking FileMaker files
+  (`.fmp12`), or from File › Export Records exports (Merge `.mer`, Excel, or `.csv`). Export writes three Merge files
+  that FileMaker's Import Records lines up by field name
 - Clean and Classic print layouts on letter paper (portrait per spot, landscape master)
 - Live Eos follow over OSC (TCP, SLIP) with cue highlight and cue/label pull
 - Operator screens for iPad and iPhone served by the helper on the show network
@@ -64,7 +67,8 @@ version they already have. Updates never modify show files.
 
 ## Building a release
 
-1. Make changes in `src/`. Run `node tests/collab.test.js` if you touched shared editing.
+1. Make changes in `src/`. Run `node tests/collab.test.js` if you touched shared editing, and
+   `node tests/filemaker.test.js` if you touched the FileMaker import or export.
 2. Bump `APP_VERSION` in `src/app.html`.
 3. Run `python3 build.py`. This writes `dist/` and `version.json`.
 4. Commit and push to `main`. Installs pick it up the next time they open online.
@@ -76,6 +80,7 @@ version they already have. Updates never modify show files.
 | `src/eos-bridge.src.js` | Eos helper source (OSC/SLIP, WebSocket, operator screen server, self-update) |
 | `src/operator.html` | iPad/iPhone operator screen, built into the helper |
 | `src/collab.js` | Shared-editing diff/merge core, pasted into the app and the helper (`node tests/collab.test.js` checks the copies match) |
+| `src/filemaker.js` | FileMaker Spot On reader (`.fmp12`, Merge, Excel, CSV) and Merge writer, pasted into the app (`node tests/filemaker.test.js` checks the copy matches; set `SPOTON_FMP` to a folder of real Spot On files to test those too) |
 | `src/eos.js`, `src/eoscsv.js` | Eos ASCII and CSV parsers (also embedded in the app) |
 | `src/start/` | Start files and read-me for the download package |
 | `version.json` | What installs check for updates |
