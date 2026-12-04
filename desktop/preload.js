@@ -2,6 +2,9 @@
 // and uses it for Open and Save; in a plain browser it is absent and nothing changes.
 'use strict';
 const {contextBridge, ipcRenderer} = require('electron');
+// which app version is running and where it came from (shows the auto-update switch in the status bar)
+const launch = ipcRenderer.sendSync('launch-info');
+if (launch) contextBridge.exposeInMainWorld('SPOTONGO_LAUNCHER', launch);
 contextBridge.exposeInMainWorld('spotongoDesktop', {
   platform: process.platform,
   openDialog: () => ipcRenderer.invoke('open-dialog'),

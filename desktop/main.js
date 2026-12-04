@@ -4,16 +4,18 @@
    - the Eos helper (eos-bridge.js) runs in the background while the app is open, so no Terminal window
    - .spoton files open from Finder / Explorer (double-click or drag onto the app icon)
    - native Open and Save dialogs that save straight back to the file
-  Updates: the app itself updates on every launch the same way the browser copy does (spotONgo.html
-  checks GitHub). The helper is updated here. New versions of this desktop wrapper are announced
-  with a link to download them.
+  Updates: on every launch this file checks GitHub (version.json, the same file the browser copy checks)
+  and downloads a newer app page and helper into the app's settings folder. It does this with the
+  Node.js built into the app, which brings its own certificates, so it also works on old macOS where
+  the system certificates are out of date. A version that fails to start is set aside and the one
+  before it runs. New versions of this desktop wrapper are announced with a link to download them.
 */
 'use strict';
 const {app, BrowserWindow, Menu, dialog, ipcMain, shell} = require('electron');
-const path = require('path'), fs = require('fs'), https = require('https'), cp = require('child_process');
+const path = require('path'), fs = require('fs'), http = require('http'), https = require('https'), cp = require('child_process');
 
 const REPO = 'jeffadavis/spotONgo';
-const UPDATE_URL = `https://raw.githubusercontent.com/${REPO}/main/version.json`;
+const UPDATE_URL = process.env.SPOTONGO_UPDATE_URL || `https://raw.githubusercontent.com/${REPO}/main/version.json`;
 const RELEASES_API = `https://api.github.com/repos/${REPO}/releases/latest`;
 const RES = app.isPackaged ? process.resourcesPath : path.join(__dirname, '..', 'dist');
 const DATA = app.getPath('userData');
@@ -60,7 +62,37 @@ function createWindow(){
   // links open in the normal browser; the window itself never leaves the app
   wc.setWindowOpenHandler(({url}) => { if (/^https?:/.test(url)) shell.openExternal(url); return {action: 'deny'}; });
   wc.on('will-navigate', (e, url) => { if (!url.startsWith('file:')){ e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); } });
-  win.loadFile(path.join(RES, 'spotONgo.html'));
+  wc.on('did-finish-load', () => { if (!/^file:/.test(wc.getURL())) return;
+    setTimeout(() => checkStarted().catch(() => {}), 2500); });
+  win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(BOOT_PAGE('Starting spotONgo…')));
+}
+const BOOT_PAGE = msg => `<!DOCTYPE html><html><head><title>spotONgo</title><style>html,body{margin:0;height:100%;background:#f4f4f2;font:16px "Gill Sans","Gill Sans MT",Calibri,sans-serif;color:#555;display:grid;place-items:center}</style></head><body>${msg}</body></html>`;
+function bootMessage(msg){ return win ? win.webContents.executeJavaScript(`if (location.protocol === 'data:') document.body.textContent = ${JSON.stringify(msg)}`).catch(() => {}) : Promise.resolve(); }
+
+/* ---------- the app page: the newest of the copy built into this app and the one downloaded here ---------- */
+const BUILTIN_APP = path.join(RES, 'app.html'), UPDATED_APP = path.join(DATA, 'app.html'), STATE = path.join(DATA, 'app-update.json');
+const appVersionOf = f => { try { const m = /const APP_VERSION = '([\d.]+)'/.exec(fs.readFileSync(f, 'utf8')); return m ? m[1] : '0'; } catch (e) { return '0'; } };
+const readState = () => { try { return JSON.parse(fs.readFileSync(STATE, 'utf8')) || {}; } catch (e) { return {}; } };
+const writeState = st => { try { fs.mkdirSync(DATA, {recursive: true}); fs.writeFileSync(STATE, JSON.stringify(st)); } catch (e) {} };
+// a version that failed to start is skipped for a day, then tried again (a newer version is always tried)
+const isBad = v => { const b = readState().bad; return !!(b && b.v === v && Date.now() - b.at < 864e5); };
+function pickApp(){
+  const u = appVersionOf(UPDATED_APP), b = appVersionOf(BUILTIN_APP);
+  if (vcmp(u, b) > 0 && !isBad(u)) return {file: UPDATED_APP, version: u, from: 'cache'};
+  return {file: BUILTIN_APP, version: b, from: 'builtin'};
+}
+let current = null;
+function loadApp(){ current = pickApp(); if (win) win.loadFile(current.file); }
+ipcMain.on('launch-info', e => { e.returnValue = current ? {version: current.version, from: current.from} : null; });
+// the app fills in its status bar when it has started; if it has not, set this version aside and run the previous one
+async function checkStarted(){
+  if (!win || !current) return;
+  const wc = win.webContents;
+  const ok = await wc.executeJavaScript(`(document.getElementById('status') || {}).textContent.indexOf('app ${current.version}') >= 0`).catch(() => false);
+  const off = await wc.executeJavaScript(`(function(){ try { return localStorage.getItem('spotongo.autoupdate') === 'off'; } catch (e) { return false; } })()`).catch(() => false);
+  const st = readState(); st.off = !!off;
+  if (!ok && current.from === 'cache'){ st.bad = {v: current.version, at: Date.now()}; writeState(st); loadApp(); return; }
+  writeState(st);
 }
 
 /* ---------- what the page can ask for (see preload.js) ---------- */
@@ -118,22 +150,31 @@ function stopBridge(){ if (bridge){ try { bridge.kill(); } catch (e) {} bridge =
 
 /* ---------- updates ---------- */
 function get(url, ms){ return new Promise(resolve => {
-  const req = https.get(url, {headers: {'User-Agent': 'spotONgo-desktop', 'Accept': 'application/json'}}, res => {
+  const req = (/^http:/.test(url) ? http : https).get(url, {headers: {'User-Agent': 'spotONgo-desktop', 'Accept': 'application/json'}}, res => {
     if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location){ res.resume(); get(res.headers.location, ms).then(resolve); return; }
     if (res.statusCode !== 200){ res.resume(); resolve(null); return; }
     const parts = []; res.on('data', c => parts.push(c)); res.on('end', () => resolve(Buffer.concat(parts))); });
   req.on('error', () => resolve(null)); req.setTimeout(ms, () => { req.destroy(); resolve(null); }); }); }
 const json = b => { try { return JSON.parse(b.toString('utf8')); } catch (e) { return null; } };
 
-// newer helper from GitHub: saved next to the app's settings, used from now on (the app bundle is never modified)
-async function updateBridge(){
-  const info = json(await get(UPDATE_URL + '?t=' + Date.now(), 4000) || '');
-  if (!info || !info.version || !info.bridge || vcmp(info.version, fileVersion(bridgeFile())) <= 0) return false;
-  const url = /^https?:/.test(info.bridge) ? info.bridge : UPDATE_URL.replace(/[^/]*$/, '') + info.bridge;
+// newer app page and helper from GitHub: saved next to the app's settings (the app bundle is never modified)
+async function download(info, key, file, versionOf, marker){
+  if (!info[key] || vcmp(info.version, versionOf(file)) <= 0) return false;
+  const url = /^https?:/.test(info[key]) ? info[key] : UPDATE_URL.replace(/[^/]*$/, '') + info[key];
   const data = await get(url + '?t=' + Date.now(), 20000);
-  if (!data || data.length < 1000 || !/const BRIDGE_VERSION = '/.test(data.toString('utf8'))) return false;
-  fs.mkdirSync(DATA, {recursive: true}); fs.writeFileSync(UPDATED_BRIDGE + '.new', data); fs.renameSync(UPDATED_BRIDGE + '.new', UPDATED_BRIDGE);
+  if (!data || data.length < 1000 || data.toString('utf8').indexOf(marker) < 0) return false;
+  fs.mkdirSync(DATA, {recursive: true}); fs.writeFileSync(file + '.new', data); fs.renameSync(file + '.new', file);
   return true;
+}
+async function updateAll(){
+  if (readState().off) return;                     // auto-update turned off in the status bar
+  const info = json(await get(UPDATE_URL + '?t=' + Date.now(), 5000) || '');
+  if (!info || !info.version) return;
+  const newerApp = vcmp(info.version, pickApp().version) > 0 && !isBad(info.version);
+  if (newerApp) await bootMessage(`Updating spotONgo to ${info.version}…`);
+  await Promise.all([
+    newerApp ? download(info, 'app', UPDATED_APP, appVersionOf, "const APP_VERSION = '").catch(() => false) : false,
+    vcmp(info.version, fileVersion(bridgeFile())) > 0 ? download(info, 'bridge', UPDATED_BRIDGE, fileVersion, "const BRIDGE_VERSION = '").catch(() => false) : false]);
 }
 // a new desktop wrapper: say so once per version, with a link to the download page
 async function checkDesktop(){
@@ -181,7 +222,8 @@ app.whenReady().then(async () => {
   buildMenu();
   createWindow();
   fileArgs(process.argv).forEach(openPath);       // Windows: the file that was double-clicked
-  await updateBridge().catch(() => false);         // a few seconds at most; offline it skips straight on
+  await updateAll().catch(() => {});               // a few seconds at most; offline it skips straight on
+  loadApp();
   startBridge();
   setTimeout(() => checkDesktop().catch(() => {}), 5000);
 });

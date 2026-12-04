@@ -1,7 +1,7 @@
 {
   "name": "spotongo",
   "productName": "spotONgo",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Followspot tracking sheets for ETC Eos productions",
   "author": "Davis Entertainment, LLC",
   "license": "UNLICENSED",
@@ -38,6 +38,10 @@
       {
         "from": "../dist/eos-bridge.js",
         "to": "eos-bridge.js"
+      },
+      {
+        "from": "../dist/app.html",
+        "to": "app.html"
       }
     ],
     "fileAssociations": [
