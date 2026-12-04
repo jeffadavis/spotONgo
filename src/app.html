@@ -14,12 +14,12 @@
 :root{color-scheme:light dark;
  --bg:light-dark(#f4f4f2,#121316);--panel:light-dark(#ffffff,#1b1d21);--ink:light-dark(#16171a,#ecedf0);
  --mute:light-dark(#6b6e76,#9599a3);--line:light-dark(#dcdde0,#2c2f35);--field:light-dark(#f7f7f8,#23262b);
- --acc:#0a6cff;--accSoft:light-dark(#e3eeff,#132c55);--scene:light-dark(#e6f4fb,#16303c);--sceneInk:light-dark(#0f4c66,#a8dcf2);
+ --acc:#0a6cff;--accSoft:light-dark(#e3eeff,#132c55);--scene:light-dark(#e6f4fb,#16303c);--sceneInk:light-dark(#0f4c66,#a8dcf2);--song:light-dark(#f6e6fb,#36203f);--songInk:light-dark(#6a1f8a,#e4bdf6);
  --lit:#f2b705;--alert:light-dark(#fbd3e3,#6b2240);
  --up:#1f9d55;--down:#d63031;--iris:#8e44ad;--hold:#c0392b;--move:#2563eb;--color:#e08a00;--other:#7a7f88}
-@supports not (color: light-dark(#000,#fff)){:root{--bg:#f4f4f2;--panel:#ffffff;--ink:#16171a;--mute:#6b6e76;--line:#dcdde0;--field:#f7f7f8;--accSoft:#e3eeff;--scene:#e6f4fb;--sceneInk:#0f4c66;--alert:#fbd3e3}@media (prefers-color-scheme:dark){:root{--bg:#121316;--panel:#1b1d21;--ink:#ecedf0;--mute:#9599a3;--line:#2c2f35;--field:#23262b;--accSoft:#132c55;--scene:#16303c;--sceneInk:#a8dcf2;--alert:#6b2240}}}
-:root[data-theme=light]{color-scheme:light;--bg:#f4f4f2;--panel:#ffffff;--ink:#16171a;--mute:#6b6e76;--line:#dcdde0;--field:#f7f7f8;--accSoft:#e3eeff;--scene:#e6f4fb;--sceneInk:#0f4c66;--alert:#fbd3e3}
-:root[data-theme=dark]{color-scheme:dark;--bg:#121316;--panel:#1b1d21;--ink:#ecedf0;--mute:#9599a3;--line:#2c2f35;--field:#23262b;--accSoft:#132c55;--scene:#16303c;--sceneInk:#a8dcf2;--alert:#6b2240}
+@supports not (color: light-dark(#000,#fff)){:root{--bg:#f4f4f2;--panel:#ffffff;--ink:#16171a;--mute:#6b6e76;--line:#dcdde0;--field:#f7f7f8;--accSoft:#e3eeff;--scene:#e6f4fb;--sceneInk:#0f4c66;--song:#f6e6fb;--songInk:#6a1f8a;--alert:#fbd3e3}@media (prefers-color-scheme:dark){:root{--bg:#121316;--panel:#1b1d21;--ink:#ecedf0;--mute:#9599a3;--line:#2c2f35;--field:#23262b;--accSoft:#132c55;--scene:#16303c;--sceneInk:#a8dcf2;--song:#36203f;--songInk:#e4bdf6;--alert:#6b2240}}}
+:root[data-theme=light]{color-scheme:light;--bg:#f4f4f2;--panel:#ffffff;--ink:#16171a;--mute:#6b6e76;--line:#dcdde0;--field:#f7f7f8;--accSoft:#e3eeff;--scene:#e6f4fb;--sceneInk:#0f4c66;--song:#f6e6fb;--songInk:#6a1f8a;--alert:#fbd3e3}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121316;--panel:#1b1d21;--ink:#ecedf0;--mute:#9599a3;--line:#2c2f35;--field:#23262b;--accSoft:#132c55;--scene:#16303c;--sceneInk:#a8dcf2;--song:#36203f;--songInk:#e4bdf6;--alert:#6b2240}
 #bTheme{display:inline-flex;align-items:center;gap:6px;color:var(--mute)}#bTheme:hover{color:var(--ink)}#bTheme svg{flex:none}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -75,6 +75,9 @@ table.grid{border-collapse:separate;border-spacing:0}
 .frames span{font-size:11.5px;border:1px solid var(--line);border-radius:4px;padding:0 5px;font-weight:500}
 tr.scene td{background:var(--scene);color:var(--sceneInk);font:700 15px/1 "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif;letter-spacing:.3px;padding:7px 10px;text-align:center}
 tr.scene td span{position:sticky;left:200px}
+tr.scene.song td{background:var(--song);color:var(--songInk)}
+.songmk{font-weight:400;margin-right:6px}
+table.list tr.song td:first-child input{color:var(--songInk);background:var(--song);font-weight:600}
 tr.cue.sel td{background:var(--accSoft)}
 tr.cue.live-a td.num,tr.cue.live-a td.lq{background:#1f9d55;color:#fff}tr.cue.live-a td.lq input{color:#fff}
 tr.cue.live-p td.num{box-shadow:inset 0 0 0 3px var(--acc)}
@@ -232,6 +235,7 @@ body.viewer td.num{cursor:default}
 .sheet td.sep{border-left:2px solid #111}
 .sheet tr.off td{background:#d9d9d9}
 .sheet tr.sc td{background:#000;color:#fff;font:700 14px/1 "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif;text-align:center;padding:5px;text-transform:uppercase}
+.sheet tr.sc.song td{background:#6a1f8a}
 .sheet tr.cc td{background:#e6e6e6;font:700 12px/1 "Gill Sans","Gill Sans MT","Gill Sans Nova",Calibri,"Trebuchet MS",sans-serif;text-align:center;padding:4px}
 .sheet .foot{display:flex;justify-content:space-between;font-size:9px;color:#555;margin-top:8px}
 .sheet + .sheet{break-before:page}
@@ -260,6 +264,7 @@ body.viewer td.num{cursor:default}
 .sheet.classic td.fr.al{background:#f9cfe0}
 .sheet.classic td.nt,.sheet.classic td.lo{font-size:10px}
 .sheet.classic tr.sc td{background:#c9ecf8;color:#111;font:400 11px/1 "Gill Sans","Gill Sans MT",Calibri,sans-serif;text-transform:none;padding:4px;border-top:1px solid #111}
+.sheet.classic tr.sc.song td{background:#ecc9f8}
 .sheet.classic td.sep{border-left:2px solid #111}
 .sheet.classic .foot{border-top:1px solid #111;padding-top:4px}
 .pfoot{display:none}
@@ -322,7 +327,7 @@ body.viewer td.num{cursor:default}
 <script>
 {
 const FORMAT_VERSION = 2;
-const APP_VERSION = '0.4.0';
+const APP_VERSION = '0.5.0';
 const EXT = '.spoton';
 const DEFAULT_ACTIONS = ['Pick Up','Fade Out','Fade Up','Fade Down','Fade in Place','Bump Up','Bump Out','Swap to','Slide to','Stay with','Iris In','Iris Out','Iris/Fade Up','Iris/Fade Dn','Iris/Fade Out','Iris/Bump Dn','Iris to Include','Iris to Both','Up & Out','Dump & Restore','Crossfade Up','Crossfade Dn','Bump Color','Roll Color','Change Color','Ballyhoo','Dip','Bump Dn','Dip Out and Up'];
 const DEFAULT_SIZES = [['Head','Face only'],['H&S','Head & shoulders'],['HB','Half body, bottom of spot at waist'],['3/4','Bottom of spot at knees'],['FB','Full body, include feet'],['Both','Include both performers']].map(([code,desc])=>({code,desc}));
@@ -340,7 +345,7 @@ const inFrame = (() => { try { return window.self !== window.top; } catch { retu
 function newSpot(n){ return {id:uid(), name:'Spot '+n, operator:'', channel:'', location:'', type:'', note:'', permColor:'', frontFrame:'', diffusion:'', frames:['','','','','','']}; }
 function blankShow(){
   return {formatVersion:FORMAT_VERSION, savedBy:'', meta:Object.fromEntries(SHOW_FIELDS.map(([k])=>[k,''])),
-    spots:[newSpot(1),newSpot(2)], characters:[], scenes:[], actions:[...DEFAULT_ACTIONS], sizes:DEFAULT_SIZES.map(s=>({...s})),
+    spots:[newSpot(1),newSpot(2)], characters:[], scenes:[], songs:[], actions:[...DEFAULT_ACTIONS], sizes:DEFAULT_SIZES.map(s=>({...s})),
     recipients:[...DEFAULT_RECIPIENTS], colors:[], cues:[newCue()]};
 }
 function newCue(lq=''){ return {id:uid(), lq, label:'', page:'', scene:'', bookmark:false, callerNote:'', rehNote:'', rehTo:[], rehGiven:false, cells:{}}; }
@@ -353,6 +358,7 @@ function normalize(s){
   s.actions = Array.isArray(s.actions) && s.actions.length ? s.actions : b.actions;
   s.sizes = Array.isArray(s.sizes) && s.sizes.length ? s.sizes : b.sizes;
   s.recipients = Array.isArray(s.recipients) ? s.recipients : b.recipients;
+  s.songs = Array.isArray(s.songs) ? s.songs.filter(x=>typeof x==='string' && x) : [];
   s.colors = Array.isArray(s.colors) ? s.colors.filter(c=>c&&c.name!=null).map(c=>({name:String(c.name), hex:c.hex||'', source:c.source||'manual'})) : [];
   s.cues.forEach(q => { Object.assign(q, {...newCue(), ...q}); q.cells ||= {}; q.rehTo ||= []; });
   s.characters.forEach(c => { c.id ||= uid(); });
@@ -403,7 +409,7 @@ function sampleShow(){
     return q; });
   s.cues[3].rehNote='Spot 2 late on the swap, take it on Tom\'s first step'; s.cues[3].rehTo=['Spot 2'];
   s.cues[7].callerNote='Standby all spots at top of song'; s.cues[7].bookmark=true;
-  s.scenes = ['1 PROLOGUE','2 THE SQUARE','3 "LIGHT THE WAY"'];
+  s.scenes = ['1 PROLOGUE','2 THE SQUARE','3 "LIGHT THE WAY"']; s.songs = ['3 "LIGHT THE WAY"'];
   s.colors = [['R132','#cfe0ff'],['L151','#ffd9c2'],['R37','#f5b7cf'],['L201','#a9c8ff'],['R51','#ffc9a8'],['G305','#ffe3b0']].map(([name,hex])=>({name,hex,source:'manual'}));
   return s;
 }
@@ -519,12 +525,21 @@ function datalists(){
   ${show.spots.map(p=>`<datalist id="dlF-${p.id}">${p.frames.map((f,i)=>f?`<option value="${i+1}">${esc(f)}</option>`:'').join('')}</datalist>`).join('')}`;
 }
 const sceneList = () => [...new Set([...show.scenes, ...show.cues.map(q=>q.scene).filter(Boolean)])];
+const isSong = name => !!name && show.songs.includes(name);
+const songMark = name => isSong(name) ? '<span class="songmk" title="Song">♪</span>' : '';
+/* scenes in the order they first appear in the cue sheet, with their first cue, for the jump list */
+function sceneStarts(){ const out = [], seen = new Set(); let prev = null;
+  for (const q of show.cues){ if (q.scene && q.scene!==prev && !seen.has(q.scene)){ seen.add(q.scene); out.push({scene:q.scene, id:q.id}); } prev = q.scene; }
+  return out; }
+function jumpToScene(id){ const g = main.querySelector('.gridwrap'), tr = main.querySelector(`tr.cue[data-c="${id}"]`); if (!g || !tr) return;
+  const head = tr.previousElementSibling?.classList.contains('scene') ? tr.previousElementSibling : tr, th = g.querySelector('thead')?.offsetHeight || 0;
+  g.scrollTop += head.getBoundingClientRect().top - g.getBoundingClientRect().top - th; selectCue(id); }
 
 function cueView(){
   const vs = visSpots(), SN = spotNums(); let prevScene = null;
   const rows = show.cues.map((q,i)=>{
     let h = '';
-    if (q.scene !== prevScene && q.scene){ h += `<tr class="scene"><td colspan="${vs.length+2}"><span>${esc(q.scene)}</span></td></tr>`; }
+    if (q.scene !== prevScene && q.scene){ h += `<tr class="scene${isSong(q.scene)?' song':''}"><td colspan="${vs.length+2}"><span>${songMark(q.scene)}${esc(q.scene)}</span></td></tr>`; }
     prevScene = q.scene;
     h += `<tr class="cue${q.id===selCue?' sel':''}" data-c="${q.id}"><td class="num stk" draggable="true" title="Click to select · drag to move this cue"><span class="sn">${SN[q.id]||''}</span><div class="marks">${q.bookmark?'<i class="bm" title="Bookmark"></i>':''}${q.rehNote&&!q.rehGiven?'<i class="rn" title="Rehearsal note"></i>':''}${q.callerNote?'<i class="cn" title="Caller note"></i>':''}${q.eosMissing?'<i class="em" title="Not in the last Eos import"></i>':''}</div><button class="ins" data-act="insBelow" draggable="false" title="Insert a cue below" aria-label="Insert a cue below">insert +</button></td>
       <td class="lq stk"><input data-q="lq" value="${esc(q.lq)}" aria-label="LQ" placeholder="LQ"><input class="pg" data-q="label" value="${esc(q.label)}" aria-label="Cue label" placeholder="label"></td>`;
@@ -545,6 +560,7 @@ function cueView(){
     <div class="cuetools"><span class="hint">Spots:</span>${show.spots.map(p=>`<button class="chip" data-tog="${p.id}" aria-pressed="${!hidden.has(p.id)}">${esc(p.name)}</button>`).join('')}
       <span class="sp"></span><button class="chip" data-act="liveToggle" aria-pressed="${LIVE.on}" title="Needs eos-bridge.js running on this computer">Follow Eos</button><span id="liveSt" class="livest"></span><button class="chip" data-act="liveHost" hidden title="The Eos console this computer follows">Console</button><button class="chip" data-act="shareToggle" aria-pressed="false" hidden title="Let other computers on the network view and edit this show (needs the helper running on this computer)">Share</button><button class="chip" data-act="shareJoin" hidden title="Work on the show shared by another computer running the helper">Join host</button><span id="shareSt" class="livest ok"></span><button class="chip" data-act="sharePin" hidden title="PIN other computers need before they can edit">Edit PIN</button>
       ${LIVE.on?`<label class="checks hint"><input type="checkbox" id="liveFollow" ${LIVE.follow?'checked':''}> Auto-scroll</label>${remoteClient()?'':'<button class="chip" data-act="livePull">Pull cues from Eos</button>'}`:''}
+      ${(()=>{ const ss = sceneStarts(); return ss.length ? `<select id="jumpSc" aria-label="Jump to scene" title="Scroll to the start of a scene or song"><option value="">Jump to scene…</option>${ss.map(s=>`<option value="${s.id}">${isSong(s.scene)?'♪ ':''}${esc(s.scene)}</option>`).join('')}</select>` : ''; })()}
       <label class="hint" for="jump">Jump to LQ</label><input id="jump" style="width:90px" placeholder="e.g. 17">
       <button data-act="add">+ Cue after selected</button></div>
     <div class="gridwrap"><table class="grid"><thead><tr><th class="num stk">#</th><th class="lq stk" style="text-align:center">LQ</th>
@@ -562,6 +578,7 @@ function detailPanel(q){
    <div class="row2"><label class="f">LQ<input data-q="lq" value="${esc(q.lq)}"></label><label class="f">Script page<input data-q="page" value="${esc(q.page)}"></label></div>
    <label class="f">Cue label<input data-q="label" value="${esc(q.label)}"></label>
    <label class="f">Scene / song<input data-q="scene" list="dlSc" value="${esc(q.scene)}"></label>
+   ${q.scene?`<label class="checks"><input type="checkbox" data-song="${esc(q.scene)}" ${isSong(q.scene)?'checked':''}> ♪ This scene is a song</label>`:''}
    <label class="checks"><input type="checkbox" data-q="bookmark" ${q.bookmark?'checked':''}> Bookmark this cue</label>
    <label class="f">Caller notes<textarea data-q="callerNote">${esc(q.callerNote)}</textarea></label>
    <label class="f">Rehearsal note<textarea data-q="rehNote">${esc(q.rehNote)}</textarea></label>
@@ -807,7 +824,7 @@ function opSnapshot(){
   const D = derive(), SN = spotNums(), F = ['action','intensity','character','frame','size','time','location','note'];
   return { title: show.meta.title||'', list: show.eos?.list||'1', at: Date.now(),
     spots: show.spots.map(p=>({id:p.id, name:p.name, operator:p.operator||'', location:p.location||''})),
-    cues: show.cues.map(q=>({ id:q.id, lq:q.lq||'', label:q.label||'', scene:q.scene||'', eos:q.eos||null, sn:SN[q.id]||0,
+    cues: show.cues.map(q=>({ id:q.id, lq:q.lq||'', label:q.label||'', scene:q.scene||'', song:isSong(q.scene), eos:q.eos||null, sn:SN[q.id]||0,
       cells: Object.fromEntries(show.spots.map(p=>{ const c = q.cells[p.id]||{}, d = D[q.id][p.id], o = {};
         for (const f of F) if ((c[f]||'').trim()) o[f] = c[f].trim();
         const fr = o.frame || d.tf; if (fr){ o.frameName = colorName(p, fr); o.hex = gelHexes(p, fr).filter(okHex); }
@@ -913,9 +930,17 @@ function setupView(){
   </tbody></table><button class="ghost" data-act="szAdd">+ Size</button>
   <div class="formgrid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
    <div><h3>Actions</h3><label class="f">One per line<textarea data-lst="actions" rows="12">${esc(show.actions.join('\n'))}</textarea></label></div>
-   <div><h3>Scenes and songs</h3><label class="f">One per line, in show order<textarea data-lst="scenes" rows="12">${esc(sceneList().join('\n'))}</textarea></label></div>
    <div><h3>Note recipients</h3><label class="f">Spots are added automatically<textarea data-lst="recipients" rows="12">${esc(show.recipients.join('\n'))}</textarea></label></div>
-  </div>`;
+  </div>
+  ${scenesSetup()}`;
+}
+function scenesSetup(){
+  const list = sceneList(), used = {}; for (const q of show.cues) if (q.scene) used[q.scene] = (used[q.scene]||0)+1;
+  return `<h3>Scenes and songs</h3><p class="hint">In show order. Tick Song to color that scene differently on the cue sheet and printed sheets. Renaming a scene here renames it on every cue.</p>
+  <table class="list" style="max-width:640px"><thead><tr><th>Scene or song</th><th style="width:60px;text-align:center">Song</th><th class="num-r" style="width:60px">Cues</th><th style="width:130px"></th></tr></thead><tbody>
+  ${list.map((s,i)=>`<tr data-sci="${i}"${isSong(s)?' class="song"':''}><td><input data-scn value="${esc(s)}" aria-label="Scene name"></td><td style="text-align:center"><input type="checkbox" data-song="${esc(s)}" ${isSong(s)?'checked':''} aria-label="Song"></td><td class="num-r">${used[s]||''}</td>
+    <td style="white-space:nowrap"><button class="ghost" data-act="scUp" aria-label="Move up" ${i?'':'disabled'}>↑</button><button class="ghost" data-act="scDn" aria-label="Move down" ${i<list.length-1?'':'disabled'}>↓</button><button class="ghost" data-act="scDel" aria-label="Remove scene" ${used[s]?'disabled title="Cues use this scene"':''}>✕</button></td></tr>`).join('')}
+  <tr><td colspan="4"><input id="scNew" placeholder="New scene or song, then Enter" aria-label="New scene"></td></tr></tbody></table>`;
 }
 /* ---------- characters ---------- */
 function charView(){
@@ -996,7 +1021,7 @@ function sheetsHTML(){
   const body = (ps) => { let prev=null, ncols = ps.length*7+1;
     const lastCol = {};
     return show.cues.map((q,i)=>{ if(!ps.some(p=>shown(q,p))) return '';
-      let h=''; if(q.scene && q.scene!==prev) h+=`<tr class="sc"><td colspan="${ncols}">${esc(q.scene)}</td></tr>`; prev=q.scene;
+      let h=''; if(q.scene && q.scene!==prev) h+=`<tr class="sc${isSong(q.scene)?' song':''}"><td colspan="${ncols}">${songMark(q.scene)}${esc(q.scene)}</td></tr>`; prev=q.scene;
       for (const p of ps){ if (!shown(q,p)) continue; const c=q.cells[p.id]||{}, col = (c.frame||D[q.id][p.id].tf||'').trim(); if (!col || col===lastCol[p.id]){ lastCol[p.id] = col; continue; } lastCol[p.id] = col;
         const hx = gelHexes(p,col).filter(okHex);
         h+=`<tr class="cc"><td colspan="${ncols}" style="${hx.length?`background:${gelBg(hx)};color:${inkFor(hx)}`:''}">Color change: ${ps.length>1?esc(p.name)+': ':''}${esc(colorName(p,col))}</td></tr>`; }
@@ -1023,7 +1048,7 @@ function classicSheets(spots, D, shown, date){
   const head = n => `<tr><th>LQ</th>${Array(n).fill('<th>ACTION</th><th>INT</th><th>CHARACTER</th><th>FRAME</th><th>SIZE</th><th>TIME</th><th>LOCATION</th><th>NOTE</th>').join('')}</tr>`;
   const body = ps => { let prev = null; const last = {}, n = ps.length*8+1;
     return show.cues.map((q,i)=>{ if (!ps.some(p=>shown(q,p))) return '';
-      let h = ''; if (q.scene && q.scene!==prev) h += `<tr class="sc"><td colspan="${n}">${esc(q.scene)}</td></tr>`; prev = q.scene;
+      let h = ''; if (q.scene && q.scene!==prev) h += `<tr class="sc${isSong(q.scene)?' song':''}"><td colspan="${n}">${songMark(q.scene)}${esc(q.scene)}</td></tr>`; prev = q.scene;
       return h + `<tr><td class="lq">${esc(q.lq)}<small>${SN[q.id]||''}</small></td>` + ps.map((p,j)=>{ const c = q.cells[p.id]||{}, d = D[q.id][p.id], sep = j ? ' sep' : '';
         if (!shown(q,p)) return `<td class="ac${sep}"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>`;
         const fr = (c.frame||'').trim(), al = fr && fr !== last[p.id]; if (fr) last[p.id] = fr;
@@ -1306,6 +1331,7 @@ var FileMaker = (function(){
   var CELL = [['action','Action'],['character','Character'],['location','Location'],['frame','Frame'],['size','Size'],['time','Time'],['intensity','Intensity'],['note','Description']];
   var SHOW = [['title','Show Title'],['venue','Venue'],['ld','Lighting Designer'],['ald','Assistant LD'],['associateLd','Associate LD'],['programmer','Programmer'],['prodElec','Production Electrician'],['headFront','Head Front Lt'],['producer','Producer']];
   var SPOT = [['operator','Op Name'],['location','Location'],['type','Type'],['note','Note']];
+  function looksLikeSong(name){ return /["\u201c][^"\u201c\u201d]+["\u201d]\s*$/.test(String(name || '')); }   // ends in a quoted title
   /* Spot On's field order, as File › Export Records writes it with Export All (container fields are left out).
      Used for .csv and .tab exports, which carry no field names. */
   var ORDER = {
@@ -1605,6 +1631,8 @@ var FileMaker = (function(){
     if (!s.cues.length) s.cues.push(env.newCue());
     var add = function(list, v){ if (v && list.indexOf(v) < 0) list.push(v); };
     var scenes = []; s.cues.forEach(function(q){ add(scenes, q.scene); }); s.scenes = scenes;
+    // Spot On keeps no song flag; a scene named in quotes ("LIGHT THE WAY") is taken as a song
+    s.songs = scenes.filter(looksLikeSong);
     var lower = s.actions.map(function(a){ return a.toLowerCase(); });
     s.cues.forEach(function(q){ for (var id in q.cells){ var a = q.cells[id].action; if (a && lower.indexOf(a.toLowerCase()) < 0){ s.actions.push(a); lower.push(a.toLowerCase()); } } });
     var codes = s.sizes.map(function(z){ return z.code.toLowerCase(); });
@@ -1659,7 +1687,7 @@ var FileMaker = (function(){
     return {setup: mer(setupF, [su]), characters: mer(charF, chars), tracking: mer(trackF, rowsOut), dropped: Math.max(0, s.spots.length - SPOTS)};
   }
 
-  return {readFile: readFile, toShow: toShow, fromShow: fromShow, scsu: scsu, kindOf: kindOf, SPOTS: SPOTS};
+  return {readFile: readFile, toShow: toShow, fromShow: fromShow, scsu: scsu, kindOf: kindOf, looksLikeSong: looksLikeSong, SPOTS: SPOTS};
 })();
 
 /* ---------- FileMaker Spot On import and export ---------- */
@@ -1768,7 +1796,7 @@ function eiApply(){
       if (!sp){ sp = newSpot(show.spots.length+1); show.spots.push(sp); }
       sp.channel = ch; if (!sp.operator && pat[ch]?.op) sp.operator = pat[ch].op; spotFor[ch] = sp.id; }
     for (const c of r.colors){ const e = colorEntry(c.name); if (!e) show.colors.push({name:c.name, hex:c.hex, source:'eos'}); else if (c.hex && (e.source==='eos' || !e.hex)){ e.hex = c.hex; e.source = 'eos'; } }
-    for (const q of rows) if (q.scene && !show.scenes.includes(q.scene)) show.scenes.push(q.scene);
+    for (const q of rows) if (q.scene && !show.scenes.includes(q.scene)){ show.scenes.push(q.scene); if (FileMaker.looksLikeSong(q.scene) && !show.songs.includes(q.scene)) show.songs.push(q.scene); }
     if (!show.meta.title && EI.scan.lists.find(l=>l.list===EI.list)?.label) show.meta.title = EI.scan.lists.find(l=>l.list===EI.list).label;
     const toCue = q => { const c = newCue(eiLQ(q)); c.label = q.label; c.scene = q.scene; c.eos = {list:q.list, num:q.num};
       for (const [ch, cell] of Object.entries(q.cells)) c.cells[spotFor[ch]] = {...cell}; return c; };
@@ -1894,6 +1922,7 @@ main.addEventListener('input', e=>{
 });
 main.addEventListener('change', e=>{
   const t = e.target, ds = t.dataset;
+  if (t.id==='jumpSc'){ const id = t.value; t.value = ''; if (id) jumpToScene(id); return; }
   if (readOnly || VIEWER){ if (!VIEWER) toast('Read-only'); render(); return; }
   if (t.id==='nf'){ noteFilter = t.value; render(); return; }
   if (t.id==='pmode'){ printMode = t.value; render(); return; }
@@ -1908,6 +1937,11 @@ main.addEventListener('change', e=>{
   if (t.id==='eiRaw'){ EI.rawColor = t.value; render(); return; }
   if (t.name==='eimode'){ EI.mode = t.value; return; }
   if (t.id==='eiAdd') return;
+  if (ds.song!==undefined){ const n = ds.song; mutate(()=>{ show.songs = t.checked ? [...new Set([...show.songs, n])] : show.songs.filter(x=>x!==n); }); return; }
+  if (ds.scn!==undefined){ const list = sceneList(), old = list[+t.closest('[data-sci]').dataset.sci], nu = t.value.trim();
+    if (!nu || nu===old){ render(); return; }
+    mutate(()=>{ show.scenes = [...new Set(list.map(s=>s===old?nu:s))]; show.cues.forEach(q=>{ if (q.scene===old) q.scene = nu; });
+      show.songs = [...new Set(show.songs.map(s=>s===old?nu:s))]; }); return; }
   if (ds.ps!==undefined){ t.checked ? printSel.add(ds.ps) : printSel.delete(ds.ps); render(); return; }
   if (t.type==='checkbox'){
     const q = cueOf(t);
@@ -1944,6 +1978,8 @@ main.addEventListener('keydown', e=>{
   if (t.id==='jump' && e.key==='Enter'){ const v = t.value.trim().toLowerCase(); const q = show.cues.find(q=>q.lq.toLowerCase()===v) || show.cues.find(q=>q.lq.toLowerCase().replace(/^in\s*/,'')===v);
     if (!q){ toast('No cue '+t.value); return; } selCue=null; selectCue(q.id); const tr=main.querySelector(`tr.cue[data-c="${q.id}"]`); tr.scrollIntoView({block:'center'}); tr.querySelector('[data-f]')?.focus(); }
   if (e.key==='Enter' && t.matches('.ph')) t.click();
+  if (t.id==='scNew' && e.key==='Enter' && !readOnly && !VIEWER){ const v = t.value.trim(); if (!v) return; e.preventDefault();
+    mutate(()=>{ show.scenes = [...new Set([...sceneList(), v])]; }); main.querySelector('#scNew')?.focus(); }
 });
 main.addEventListener('click', async e=>{
   const numTd = e.target.closest('td.num, td.lq');
@@ -1974,6 +2010,9 @@ main.addEventListener('click', async e=>{
     case 'insBelow': { const ri = show.cues.findIndex(q=>q.id===b.closest('tr').dataset.c); const q = newCue(); q.scene = show.cues[ri]?.scene||'';
       mutate(()=>show.cues.splice(ri+1,0,q)); selCue=q.id; render(); main.querySelector(`tr.cue[data-c="${q.id}"] [data-q=lq]`)?.focus(); break; }
     case 'addEnd': addCueAtEnd(); break;
+    case 'scUp': case 'scDn': case 'scDel': { const list = sceneList(), i = +b.closest('[data-sci]').dataset.sci;
+      mutate(()=>{ if (act==='scDel') list.splice(i,1); else { const j = act==='scUp' ? i-1 : i+1; if (j<0 || j>=list.length) return; [list[i],list[j]] = [list[j],list[i]]; }
+        show.scenes = list; show.songs = show.songs.filter(s=>list.includes(s)); }); break; }
     case 'add': case 'addBefore': { const ref = show.cues[qi]; const q = newCue(); q.scene = ref?.scene||''; mutate(()=>show.cues.splice(act==='add'?qi+1:Math.max(qi,0),0,q)); selCue=q.id; render(); main.querySelector(`tr.cue[data-c="${q.id}"] [data-q=lq]`)?.focus(); break; }
     case 'dup': { const q = JSON.parse(JSON.stringify(show.cues[qi])); q.id=uid(); mutate(()=>show.cues.splice(qi+1,0,q)); selCue=q.id; render(); break; }
     case 'up': if (qi>0) mutate(()=>{ const [q]=show.cues.splice(qi,1); show.cues.splice(qi-1,0,q); }); break;
