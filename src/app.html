@@ -331,7 +331,7 @@ body.viewer td.num{cursor:default}
 <script>
 {
 const FORMAT_VERSION = 2;
-const APP_VERSION = '0.5.0';
+const APP_VERSION = '0.6.0';
 const EXT = '.spoton';
 const DEFAULT_ACTIONS = ['Pick Up','Fade Out','Fade Up','Fade Down','Fade in Place','Bump Up','Bump Out','Swap to','Slide to','Stay with','Iris In','Iris Out','Iris/Fade Up','Iris/Fade Dn','Iris/Fade Out','Iris/Bump Dn','Iris to Include','Iris to Both','Up & Out','Dump & Restore','Crossfade Up','Crossfade Dn','Bump Color','Roll Color','Change Color','Ballyhoo','Dip','Bump Dn','Dip Out and Up'];
 const DEFAULT_SIZES = [['Head','Face only'],['H&S','Head & shoulders'],['HB','Half body, bottom of spot at waist'],['3/4','Bottom of spot at knees'],['FB','Full body, include feet'],['Both','Include both performers']].map(([code,desc])=>({code,desc}));
@@ -363,7 +363,7 @@ function normalize(s){
   s.sizes = Array.isArray(s.sizes) && s.sizes.length ? s.sizes : b.sizes;
   s.recipients = Array.isArray(s.recipients) ? s.recipients : b.recipients;
   for (const k of ['songs','actBreaks']) s[k] = Array.isArray(s[k]) ? s[k].filter(x=>typeof x==='string' && x) : [];
-  s.colors = Array.isArray(s.colors) ? s.colors.filter(c=>c&&c.name!=null).map(c=>({name:String(c.name), hex:c.hex||'', source:c.source||'manual'})) : [];
+  s.colors = Array.isArray(s.colors) ? s.colors.filter(c=>c&&c.name!=null).map(c=>({name:String(c.name), hex:c.hex||'', source:c.source||'manual', ...(c.gel?{gel:String(c.gel)}:{})})) : [];
   s.cues.forEach(q => { Object.assign(q, {...newCue(), ...q}); q.cells ||= {}; q.rehTo ||= []; });
   s.characters.forEach(c => { c.id ||= uid(); });
   if (!s.cues.length) s.cues.push(newCue());
@@ -922,15 +922,15 @@ function setupView(){
   <h3>Show information</h3><div class="formgrid">${SHOW_FIELDS.map(([k,l])=>`<label class="f">${l}<input data-m="${k}" value="${esc(show.meta[k])}"></label>`).join('')}</div>
   <h3>Followspots</h3><div class="cards">${show.spots.map((p,i)=>`<div class="card" data-sp="${p.id}">
     <div class="hd"><input data-p="name" value="${esc(p.name)}" aria-label="Spot name"><button data-act="spotUp" ${i?'':'disabled'} aria-label="Move left">←</button><button data-act="spotDel">Remove</button></div>
-    <div class="formgrid" style="grid-template-columns:1fr 1fr">${SPOT_FIELDS.map(([k,l])=>`<label class="f">${l}<input data-p="${k}" value="${esc(p[k])}"></label>`).join('')}</div>
-    <div><div class="hint">Color frames</div><div class="fr6">${p.frames.map((f,j)=>`<label>${j+1}<input data-fr="${j}" value="${esc(f)}" placeholder="—" style="${okHex(colorEntry(f)?.hex)?`box-shadow:inset 6px 0 0 ${colorEntry(f).hex}`:''}"></label>`).join('')}</div>
+    <div class="formgrid" style="grid-template-columns:1fr 1fr">${SPOT_FIELDS.map(([k,l])=>`<label class="f">${l}<input data-p="${k}" value="${esc(p[k])}"${GEL_FIELDS.includes(k)?` list="dlGels" title="${esc(gelTip(p[k]))}"`:''}></label>`).join('')}</div>
+    <div><div class="hint">Color frames</div><div class="fr6">${p.frames.map((f,j)=>`<label>${j+1}<input data-fr="${j}" value="${esc(f)}" placeholder="—" list="dlGels" title="${esc(gelTip(f))}" style="${okHex(colorEntry(f)?.hex)?`box-shadow:inset 6px 0 0 ${colorEntry(f).hex}`:''}"></label>`).join('')}</div>
     <button class="ghost" data-act="frameAdd" style="justify-self:start;margin-top:4px">+ Frame</button></div>
     <label class="f">Spot note<textarea data-p="note">${esc(p.note)}</textarea></label></div>`).join('')}
     <button data-act="spotAdd" style="min-height:120px;border-style:dashed">+ Add a followspot</button></div>
-  <h3>Colors</h3><p class="hint">Every gel or palette name used in this show, with the color shown on screen and in the color change bands. The Eos import will fill these in from each palette's HSI values.</p>
-  <table class="list" style="max-width:640px"><thead><tr><th>Gel / palette name</th><th style="width:70px">Color</th><th style="width:110px">Hex</th><th style="width:90px">Source</th><th style="width:50px"></th></tr></thead><tbody>
-  ${show.colors.map((c,i)=>`<tr data-col="${i}"><td><input data-colf="name" value="${esc(c.name)}"></td><td><input type="color" data-colf="hex" value="${okHex(c.hex)?esc(c.hex):'#ffffff'}" aria-label="Pick color" style="width:52px;height:34px;padding:2px"></td>
-    <td><input data-colf="hextxt" value="${esc(c.hex)}" placeholder="#rrggbb"></td><td class="hint">${c.source==='eos'?'Eos':'Typed'}</td><td><button class="ghost" data-act="colDel" aria-label="Remove color">✕</button></td></tr>`).join('')}
+  <h3>Colors</h3><p class="hint">Every gel or palette name used in this show, with the color shown on screen and in the color change bands. Type a Rosco or Lee number (R02, r2, L201, Lee 201) or pick a gel by name, and its color fills in from the built-in gel list; change it to anything you like. The Eos import will fill these in from each palette's HSI values.</p>
+  ${gelList()}<table class="list" style="max-width:860px"><thead><tr><th style="width:170px">Gel / palette name</th><th>Description</th><th style="width:70px">Color</th><th style="width:110px">Hex</th><th style="width:90px">Source</th><th style="width:50px"></th></tr></thead><tbody>
+  ${show.colors.map((c,i)=>`<tr data-col="${i}"><td><input data-colf="name" value="${esc(c.name)}" list="dlGels"></td><td><input data-colf="gel" value="${esc(c.gel)}" placeholder="—"></td><td><input type="color" data-colf="hex" value="${okHex(c.hex)?esc(c.hex):'#ffffff'}" aria-label="Pick color" style="width:52px;height:34px;padding:2px"></td>
+    <td><input data-colf="hextxt" value="${esc(c.hex)}" placeholder="#rrggbb"></td><td class="hint">${c.source==='eos'?'Eos':c.source==='gel'?'Gel list':'Typed'}</td><td><button class="ghost" data-act="colDel" aria-label="Remove color">✕</button></td></tr>`).join('')}
   </tbody></table><div class="btnrow" style="margin-top:6px"><button class="ghost" data-act="colAdd">+ Color</button>${missingColors().length?`<button data-act="colFill">Add ${missingColors().length} name${missingColors().length>1?'s':''} used in frames or cues</button>`:''}</div>
   <h3>Iris sizes</h3><table class="list"><thead><tr><th style="width:120px">Code</th><th>Meaning (printed in the sheet legend)</th><th style="width:60px"></th></tr></thead><tbody>
     ${show.sizes.map((s,i)=>`<tr data-sz="${i}"><td><input data-szf="code" value="${esc(s.code)}"></td><td><input data-szf="desc" value="${esc(s.desc)}"></td><td><button class="ghost" data-act="szDel" aria-label="Remove size">✕</button></td></tr>`).join('')}
@@ -987,6 +987,27 @@ function printView(){
 }
 function colorName(sp, v){ v=(v||'').trim(); if(!/^\d+(\s*\+\s*\d+)*$/.test(v)) return v;
   const names = v.split('+').map(n=>sp.frames[+n-1]).filter(Boolean); return names.length ? `${v} (${names.join(' + ')})` : v; }
+/* Built-in Rosco and Lee gel list (Gels, from src/gels.js). A gel typed as r2 or Lee 201 becomes its number (R02, L201),
+   and the show's color list gets an entry with its color and name. A color someone set by hand or from Eos is kept. */
+const GEL_FIELDS = ['permColor','frontFrame','diffusion'];
+let gelDL = '';
+const gelList = () => gelDL ||= `<datalist id="dlGels">${Gels.list.map(g=>`<option value="${esc(g.code+' '+g.name)}">`).join('')}</datalist>`;
+const gelTip = v => { const g = Gels.find(v), c = colorEntry(v); return c?.gel || (g ? g.name : ''); };
+function gelColor(c, g){ if (!c.hex || c.source==='gel'){ c.hex = g.hex; c.source = 'gel'; } if (!c.gel || c.source==='gel') c.gel = g.name; }
+function useGel(v){ const g = Gels.find(v); if (!g) return v;
+  let c = colorEntry(g.code); if (!c) show.colors.push(c = {name:g.code, hex:'', source:'gel'}); gelColor(c, g); return g.code; }
+function gelChange(t){   // on change: true if a gel number or name filled something in
+  const ds = t.dataset, v = t.value, before = JSON.stringify(show.colors);
+  if (ds.colf==='name'){ const c = show.colors[+t.closest('[data-col]').dataset.col], g = Gels.find(c.name);
+    if (g){ c.name = t.value = g.code; gelColor(c, g); } else if (c.source==='gel') c.source = 'manual';
+    return JSON.stringify(show.colors)!==before; }
+  const sp = ds.fr!==undefined || ds.p ? show.spots.find(p=>p.id===t.closest('[data-sp]')?.dataset.sp) : null;
+  if (ds.fr!==undefined || ds.p==='permColor' || ds.p==='frontFrame' || (ds.f==='frame' && !/^\d+(\s*\+\s*\d+)*$/.test(v.trim()))){
+    const code = useGel(v); if (code===v && JSON.stringify(show.colors)===before) return false; t.value = code;
+    if (ds.fr!==undefined) sp.frames[+ds.fr] = code; else if (ds.p) sp[ds.p] = code; else cueOf(t).cells[t.closest('td.cell').dataset.s].frame = code;
+    return true; }
+  if (ds.p==='diffusion'){ const g = Gels.find(v); if (!g || g.code===v) return false; t.value = sp.diffusion = g.code; return true; }
+  return false; }
 const colorEntry = n => show.colors.find(c=>c.name.toLowerCase()===String(n||'').trim().toLowerCase());
 function gelHexes(sp, v){ v=(v||'').trim(); if(!v) return [];
   const names = /^\d+(\s*\+\s*\d+)*$/.test(v) ? v.split('+').map(n=>sp.frames[+n-1]).filter(Boolean) : [v];
@@ -1327,6 +1348,37 @@ function eiResult(){
   return eosBuild(EI.parsed, {chans, map:EI.map, lists:[EI.list], whileOn:EI.whileOn, rawColor:EI.rawColor});
 }
 const eiLQ = q => (EI.scan.lists.length>1 ? q.list+'/' : '') + q.num;
+
+/* Rosco and Lee gel library. Shared by the app (pasted in verbatim) and tests/gels.test.js.
+   The list comes from src/gels.csv: after editing it, run `node tests/gels.test.js --write` to refresh the copies.
+   Gels.find('r2'), ('Rosco 2'), ('L201'), ('Lee 201'), ('R02 Bastard Amber') or ('Lee Full CT Blue') give
+   {code:'R02', name:'Bastard Amber', hex:'#ffd1ac'}; a name that both makers use needs the maker or number. */
+var Gels = (function(){
+  'use strict';
+  var DATA = /*GEL-DATA*/"R01|Light Bastard Amber|FBB39A\nR02|Bastard Amber|FFD1AC\nR03|Dark Bastard Amber|FBBA9A\nR04|Medium Bastard Amber|F9B09A\nR05|Rose Tint|FFD7D3\nR06|No Color Straw|FCFADB\nR07|Pale Yellow|FDFAD1\nR08|Pale Gold|FFE0B8\nR09|Pale Amber Gold|FFCB86\nR10|Medium Yellow|FFF200\nR11|Light Straw|FFD21A\nR12|Straw|FFF64D\nR13|Straw Tint|FFD88F\nR14|Medium Straw|FCD419\nR15|Deep Straw|FECB00\nR16|Light Amber|FFC47D\nR17|Light Flame|FF934B\nR18|Flame|FF9343\nR19|Fire|FF390B\nR20|Medium Amber|FF871C\nR21|Golden Amber|FF6613\nR22|Deep Amber|FF430A\nR23|Orange|FF5A00\nR24|Scarlet|F50014\nR25|Orange Red|E51F00\nR26|Light Red|D70229\nR27|Medium Red|B00202\nR30|Light Salmon Pink|FF7A59\nR31|Salmon Pink|FF847F\nR32|Medium Salmon Pink|FF413C\nR33|No Color Pink|FFC2D0\nR34|Floral Pink|FF8D8D\nR35|Light Pink|FFA7BB\nR36|Medium Pink|FF6D96\nR37|Pale Rose Pink|F7B1CB\nR38|Light Rose|FFBBE2\nR39|Skelton Exotic Sangria|E800BC\nR40|Light Salmon|FF4F1F\nR41|Salmon|FF5D30\nR42|Deep Salmon|FF1C26\nR43|Deep Pink|FF3E93\nR44|Middle Rose|FF33B5\nR45|Rose|EB016D\nR46|Magenta|BD045D\nR47|Light Rose Purple|CC4EB9\nR48|Rose Purple|C800CF\nR49|Medium Purple|C900E6\nR50|Mauve|BB002C\nR51|Surprise Pink|E6CBFF\nR52|Light Lavender|DDBFFF\nR53|Pale Lavender|E4DCFF\nR54|Special Lavender|E6C7FF\nR55|Lilac|C0AAFD\nR56|Dark Amethyst|8C2FFF\nR57|Lavender|B482FF\nR58|Deep Lavender|933FFD\nR59|Indigo|7200FF\nR60|No Color Blue|CCD8FF\nR61|Mist Blue|D3EAFF\nR62|Booster Blue|A1CEFF\nR63|Pale Blue|A4D3FF\nR64|Light Steel Blue|50AEFD\nR65|Daylight Blue|00A9FF\nR66|Cool Blue|94AEFF\nR67|Light Sky Blue|14A9FF\nR68|Parry Sky Blue|447DFF\nR69|Brilliant Blue|00A3F7\nR70|Nile Blue|6CE5FF\nR71|Sea Blue|0096C7\nR72|Azure Blue|55CCFF\nR73|Peacock Blue|00A4B8\nR74|Night Blue|4200FF\nR75|Twilight Blue|007AAC\nR76|Light Green Blue|005773\nR77|Green Blue|014E95\nR78|Trudy Blue|6F6FFF\nR79|Bright Blue|1626FF\nR80|Primary Blue|0048FF\nR81|Urban Blue|486FFF\nR82|Surprise Blue|4F34F8\nR83|Medium Blue|0228EC\nR84|Zephyr Blue|5767FF\nR85|Deep Blue|0049CE\nR86|Pea Green|89FA19\nR87|Pale Yellow Green|F0FFBA\nR88|Light Green|DCFE92\nR89|Moss Green|51F655\nR90|Dark Yellow Green|007F06\nR91|Primary Green|005E2C\nR92|Turquoise|19FFC1\nR93|Blue Green|01A3A0\nR94|Kelly Green|00985D\nR95|Medium Blue Green|009C91\nR96|Lime|F3FF6B\nR97|Light Grey|C0BFC0\nR98|Medium Grey|8F8989\nR99|Chocolate|D08864\nR302|Pale Bastard Amber|FEE5CF\nR303|Warm Peach|FF8A4A\nR304|Pale Apricot|FABCA9\nR305|Rose Gold|F5BAB8\nR310|Daffodil|FFEF4F\nR312|Canary|FFEA00\nR313|Light Relief Yellow|FFE462\nR316|Gallo Gold|F7AA4F\nR317|Apricot|FF7418\nR318|Mayan Sun|FF6F29\nR321|Soft Golden Amber|FF943C\nR324|Cherry|F50F39\nR325|Henna Sky|E32B0C\nR331|Shell Pink|FF9D8D\nR332|Cherry Rose|FF2957\nR333|Blush Pink|F9C5D8\nR336|Billington Pink|FF73B7\nR337|True Pink|FFAFC2\nR339|Broadway Pink|FF1283\nR342|Rose Pink|FF1562\nR343|Neon Pink|FF397F\nR344|Follies Pink|FF05D3\nR346|Tropical Magenta|FF2DD5\nR347|Belladonna Rose|D101DD\nR348|Purple Jazz|DA2DFF\nR349|Fisher Fuchsia|F000FF\nR351|Lavender Mist|EFDCFF\nR353|Lilly Lavender|C4ADFF\nR355|Pale Violet|A590FF\nR356|Middle Lavender|C38DFF\nR357|Royal Lavender|8A2BFF\nR358|Rose Indigo|8E0AEA\nR359|Medium Violet|683FFF\nR360|Clearwater|C9D1FF\nR361|Hemsley Blue|669EFC\nR362|Tipton Blue|A7BCFF\nR363|Aquamarine|ABE9FF\nR364|Blue Bell|8CA9FF\nR365|Tharon Delft Blue|909FFF\nR366|Jordan Blue|29C0F9\nR367|Slate Blue|44A5FF\nR368|Winkler Blue|448AFF\nR369|Tahitian Blue|00C6FF\nR370|Italian Blue|01CDDF\nR371|Theatre Booster 1|A3A8FF\nR372|Theatre Booster 2|D9DCFF\nR373|Theatre Booster 3|E0E9FD\nR374|Sea Green|01A4A6\nR375|Cerulean Blue|00B5DE\nR376|Bermuda Blue|0087B1\nR377|Iris Purple|7124FF\nR378|Alice Blue|8474FD\nR381|Baldassari Blue|391DE6\nR382|Congo Blue|250070\nR383|Sapphire Blue|0022D1\nR384|Midnight Blue|0500D0\nR385|Royal Blue|4F02CF\nR386|Leaf Green|7BD300\nR388|Gaslight Green|D0F54E\nR389|Chroma Green|29F433\nR392|Pacific Green|009493\nR393|Emerald Green|007150\nR395|Teal Green|00726A\nR3202|Full Blue CTB|909FFF\nR3203|Three Quarter Blue CTB|B4BEFF\nR3204|Half Blue CTB|C9D1FF\nR3206|Third Blue CTB|D6DCFF\nR3208|Quarter Blue CTB|E8ECFF\nR3216|Eighth Blue CTB|EEF1FF\nR3220|Double Blue CTB|3A54FF\nL002|Rose Pink|FF6EF5\nL003|Lavender Tint|EFE2FF\nL004|Medium Bastard Amber|FFC0BA\nL007|Pale Yellow|FFF7D5\nL008|Dark Salmon|FF7461\nL009|Pale Amber Gold|FFD4AB\nL010|Medium Yellow|FFFB00\nL013|Straw Tint|FFD396\nL015|Deep Straw|FFA600\nL017|Surprise Peach|FFA47A\nL019|Fire|FF0002\nL020|Medium Amber|FF8F0F\nL021|Gold Amber|FF6800\nL022|Dark Amber|FF1200\nL024|Scarlet|FF1F57\nL025|Sunset Red|FF5A31\nL026|Bright Red|FF0000\nL027|Medium Red|FF0016\nL029|Plasa Red|FF0000\nL035|Light Pink|FFBEE5\nL036|Medium Pink|FF94D0\nL046|Dark Magenta|FF006A\nL048|Rose Purple|DD5AFF\nL049|Medium Purple|DA00FF\nL052|Light Lavender|B69EFF\nL053|Paler Lavender|D2D5FF\nL058|Lavender|8D1DFF\nL061|Mist Blue|B9D7FF\nL063|Pale Blue|A0CDFF\nL068|Sky Blue|0071FF\nL071|Tokyo Blue|3800FF\nL075|Evening Blue|0064FF\nL079|Just Blue|0033FF\nL085|Deeper Blue|0026FF\nL088|Lime Green|B9FF55\nL089|Moss Green|00FF68\nL090|Dark Yellow Green|00FF47\nL100|Spring Yellow|F8FF2B\nL101|Yellow|FFE500\nL102|Light Amber|FFCE5A\nL103|Straw|FFF8D9\nL104|Deep Amber|FFB200\nL105|Orange|FF8200\nL106|Primary Red|FF0000\nL107|Light Rose|FF7EAA\nL108|English Rose|FFAA94\nL109|Light Salmon|FF92B2\nL110|Middle Rose|FF8BDB\nL111|Dark Pink|FF44C2\nL113|Magenta|FF006F\nL115|Peacock Blue|00E9FF\nL116|Medium Blue-Green|00E0FF\nL117|Steel Blue|57D6FF\nL118|Light Blue|0064FF\nL119|Dark Blue|0000FF\nL120|Deep Blue|1300FF\nL121|LEE Green|5CFF5F\nL122|Fern Green|00FF73\nL124|Dark Green|00FF7B\nL126|Mauve|DF00FF\nL127|Smokey Pink|FF75B4\nL128|Bright Pink|FF00C4\nL130|Clear|FBF3FF\nL131|Marine Blue|00EDFF\nL132|Medium Blue|0066FF\nL134|Golden Amber|FF8154\nL135|Deep Golden Amber|FF0000\nL136|Pale Lavender|DAB9FF\nL137|Special Lavender|967FFF\nL138|Pale Green|C8FFA1\nL139|Primary Green|00FF00\nL140|Summer Blue|00C0FF\nL141|Bright Blue|0090FF\nL142|Pale Violet|7A6DFF\nL143|Pale Navy Blue|00A8FF\nL144|No Colour Blue|00B6FF\nL147|Apricot|FFA572\nL148|Bright Rose|FF008B\nL151|Gold Tint|FFBEC6\nL152|Pale Gold|FFBEBB\nL153|Pale Salmon|FFAFC8\nL154|Pale Rose|FFC6D1\nL156|Chocolate|FFCAAA\nL157|Pink|FF528F\nL158|Deep Orange|FF6A00\nL159|No Colour Straw|FFF4EC\nL161|Slate Blue|0091FF\nL162|Bastard Amber|FFD0D1\nL164|Flame Red|FF0019\nL165|Daylight Blue|0088FF\nL169|Lilac Tint|E1D1FF\nL170|Deep Lavender|D092FF\nL172|Lagoon Blue|00B7FF\nL174|Dark Steel Blue|53A1FF\nL176|Loving Amber|FF99A1\nL179|Chrome Orange|FFA400\nL180|Dark Lavender|7600FF\nL181|Congo Blue|4800FF\nL182|Light Red|FF0000\nL183|Moonlight Blue|0097FF\nL184|Cosmetic Peach|FFE8E9\nL186|Cosmetic Silver Rose|FFDDF2\nL187|Cosmetic Rouge|FFDEDF\nL188|Cosmetic Highlight|FFE4E6\nL189|Cosmetic Silver Moss|FFFAE7\nL191|Cosmetic Aqua Blue|EAF4FF\nL192|Flesh Pink|FF4FB1\nL194|Surprise Pink|A184FF\nL195|Zenith Blue|0000FF\nL196|True Blue|00A1FF\nL197|Alice Blue|0063FF\nL198|Palace Blue|3308FF\nL199|Regal Blue|3718FF\nL200|Double C.T. Blue|207FFF\nL201|Full C.T. Blue|7EB2FF\nL202|Half C.T. Blue|AFCEFF\nL203|Quarter C.T. Blue|D3DEFF\nL204|Full C.T. Orange|FFB173\nL205|Half C.T. Orange|FFD1AF\nL206|Quarter C.T. Orange|FFDCD1\nL207|Full C.T. Orange + .3ND|FFAF77\nL208|Full C.T. Orange + .6ND|FFAF6F\nL209|0.3ND|FAF5FF\nL210|0.6ND|F7F3FF\nL211|0.9ND|FAF8FF\nL212|L.C.T.Yellow (Y1)|FFF6D3\nL213|White Flame Green|EAFFE1\nL218|Eighth C.T. Blue|E9E9FF\nL219|LEE Fluorescent Green|00FFFB\nL223|Eighth C.T. Orange|FFEBE8\nL226|LEE U.V.|FFF5FE\nL230|Super Correction L.C.T. Yellow|FFDAB4\nL232|Super Correction W.F. Green|FFB680\nL236|H.M.I. (to Tungsten)|FFAF82\nL237|C.I.D. (to Tungsten)|FFA583\nL238|C.S.I. (to Tungsten)|FFBBB9\nL241|LEE Fluorescent 5700 Kelvin|68DFFF\nL242|LEE Fluorescent 4300 Kelvin|94FFF0\nL243|LEE Fluorescent 3600 Kelvin|B0FFDB\nL244|LEE Plus Green|DEFFC7\nL245|Half Plus Green|F1FFE5\nL246|Quarter Plus Green|FBFFF7\nL247|LEE Minus Green|FFC0F2\nL248|Half Minus Green|FFDAFB\nL249|Quarter Minus Green|FCE8FF\nL278|Eighth Plus Green|FFFDFF\nL279|Eighth Minus Green|FDECFF\nL281|Three Quarter C.T. Blue|8BC4FF\nL283|One and a Half C.T. Blue|5694FF\nL285|Three Quarter C.T. Orange|FFC991\nL286|One and a Half C.T. Orange|FFA842\nL287|Double C.T. Orange|FF9616\nL298|0.15ND|FCF5FF\nL299|1.2ND|F7F1FF\nL322|Soft Green|00FFE5\nL323|Jade|00FFE5\nL327|Forest Green|00FF9E\nL328|Follies Pink|FF44F0\nL332|Special Rose Pink|FF009C\nL343|Special Medium Lavender|6416FF\nL345|Fuchsia Pink|B561FF\nL352|Glacier Blue|009DFF\nL353|Lighter Blue|00C2FF\nL354|Special Steel Blue|00D2FF\nL363|Special Medium Blue|0033FF\nL366|Cornflower|3998FF\nL441|Full C.T. Straw|FFC174\nL442|Half C.T. Straw|FFDEAF\nL443|Quarter C.T. Straw|FFEDD9\nL444|Eighth C.T. Straw|FFF2EF\nL500|Double New Colour Blue|5493FF\nL501|New Colour Blue (Robertson Blue)|9BBCFF\nL502|Half New Colour Blue|C6D3FF\nL503|Quarter New Colour Blue|DFE2FF\nL504|Waterfront Green|B8F4FF\nL505|Sally Green|C4FF3F\nL506|Marlene|FFD2C3\nL507|Madge|FF0000\nL508|Midnight Maya|4700FF\nL525|Argent Blue|0077FF\nL550|ALD Gold|FFC010\nL599|Nocturnal Blue|62ABFF\nL600|– Arctic White|86AAFF\nL601|– Silver|98BBFF\nL602|– Platinum|B0C9FF\nL603|– Moonlight White|BBCBFF\nL642|Half Mustard Yellow|FFBF00\nL650|Industry Sodium|FFE383\nL651|HI Sodium|FFAE6C\nL652|Urban Sodium|FF7F23\nL653|LO Sodium|FF9300\nL700|Perfect Lavender|5F00FF\nL702|Special Pale Lavender|CFC8FF\nL703|Cold Lavender|B67CFF\nL704|Lily|C09FFF\nL705|Lily Frost|BD9CFF\nL706|King Fals Lavender|672EFF\nL707|Ultimate Violet|5E00FF\nL708|Cool Lavender|ABC3FF\nL709|Electric Lilac|96ACFF\nL710|Spir Special Blue|406BFF\nL711|Cold Blue|8296FF\nL712|Bedford Blue|3780FF\nL713|J.Winter Blue|2600FF\nL714|Elysian Blue|0055FF\nL715|Cabana Blue|0032FF\nL716|Mikkel Blue|0000FF\nL719|Colour Wash Blue|398AFF\nL721|Berry Blue|0044FF\nL722|Bray Blue|004BFF\nL723|Virgin Blue|0052FF\nL724|Ocean Blue|00B1FF\nL725|Old Steel Blue|86CEFF\nL727|QFD Blue|00B5FF\nL728|Steel Green|9FE7FF\nL729|Scuba Blue|00C8FF\nL730|Liberty Green|C0FFFE\nL731|Dirty Ice|D5FFF5\nL733|Damp Squib|EAFFE9\nL735|Velvet Green|00FF95\nL736|Twickenham Green|00FF00\nL738|JAS Green|53FF06\nL740|Aurora Borealis Green|6AFF00\nL741|Mustard Yellow|FFB900\nL742|Bram Brown|FFC768\nL744|Dirty White|FFC775\nL746|Brown|FFA416\nL747|Easy White|FFB6A8\nL748|Seedy Pink|FF87C8\nL749|Hampshire Rose|FFD2DD\nL763|Wheat|FFEDD1\nL764|Sun Colour Straw|FFE5B3\nL765|LEE Yellow|FFE390\nL767|Oklahoma Yellow|FFCD00\nL768|Egg Yolk Yellow|FFA700\nL770|Burnt Yellow|\nL773|Cardbox Amber|FFB29D\nL774|Soft Amber Key 1|FFCDBB\nL775|Soft Amber Key 2|FFB393\nL776|Nectarine|FFAB86\nL777|Rust|FF7600\nL778|Millennium Gold|FF5700\nL779|Bastard Pink|FF6B64\nL780|AS Golden Amber|FF4B00\nL787|Marius Red|FF0000\nL789|Blood Red|FF0000\nL790|Moroccan Pink|FFB1B6\nL791|Moroccan Frost|FFB1B8\nL793|Vanity Fair|FF00B7\nL794|Pretty n Pink|FFA1EB\nL795|Magical Magenta|FF00FE\nL797|Deep Purple|AE00FF\nL798|Chrysalis Pink|7A00FF\nL799|Special KH Lavender|4800FF"/*END-GEL-DATA*/;
+  var list = [], byKey = {}, byName = {};
+  DATA.split('\n').forEach(function(line){
+    var f = line.split('|'); if (!f[0]) return;
+    var g = {code: f[0], name: f[1], hex: f[2] ? '#' + f[2].toLowerCase() : ''};
+    list.push(g); byKey[key(g.code)] = g;
+    [g.name, g.code.charAt(0) + ' ' + g.name].forEach(function(n){ n = plain(n); byName[n] = n in byName && byName[n] !== g ? null : g; });
+  });
+  function plain(n){ return n.toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ').trim(); }   // "Full C.T. Blue" = "full ct blue"
+  function key(code){ var m = /^([RL])0*(\d+)$/i.exec(code); return m ? m[1].toUpperCase() + m[2] : ''; }
+  var MAKER = '(roscolux|rosco|r|lee|l)';
+  function find(text){
+    var t = String(text || '').trim().replace(/\s+/g, ' '); if (!t) return null;
+    var m = new RegExp('^' + MAKER + ' ?[-#]? ?0*(\\d+)(?![\\d.])(?: (.*))?$', 'i').exec(t);
+    if (m){
+      var g = byKey[m[1].charAt(0).toUpperCase() + m[2]];
+      if (g && (!m[3] || plain(m[3]) === plain(g.name))) return g;
+      if (g || !m[3]) return null;   // a number the list doesn't have, or a number with some other gel's name
+    }
+    var n = /^(roscolux|rosco|lee) (.+)$/i.exec(t);
+    return byName[plain(n ? n[1].charAt(0) + ' ' + n[2] : t)] || null;
+  }
+  return {list: list, find: find};
+})();
 
 /* FileMaker "Spot On" import and export. Shared by the app (pasted in verbatim) and tests/filemaker.test.js.
    Reads FileMaker database files (.fmp12) directly, or FileMaker exports with field names (Merge .mer, Excel .xlsx,
@@ -1749,6 +1801,7 @@ async function fmOpen(){
   if (dirty && !await ask('Discard unsaved changes to this show?','Discard')) return;
   if (!await confirmReplaceForAll()) return;
   show = normalize(FileMaker.toShow(FM.tables, {blankShow, newSpot, newCue, uid}));
+  show.colors.forEach(c=>{ const g = !c.hex && Gels.find(c.name); if (g) gelColor(c, g); });
   fileName = 'Not saved yet'; fileHandle = null; isSample = false; readOnly = false; undo = []; redo = []; selCue = show.cues[0].id; hidden = new Set(); printSel = null;
   FM.tables = []; FM.err = []; setBanner(''); view = 'cues'; render(); collabLoad(); markDirty(); toast('Imported from FileMaker. Save to keep it.');
 }
@@ -1927,6 +1980,7 @@ main.addEventListener('input', e=>{
   else if (ds.fr){ show.spots.find(p=>p.id===t.closest('[data-sp]').dataset.sp).frames[+ds.fr] = t.value; }
   else if (ds.colf){ const c = show.colors[+t.closest('[data-col]').dataset.col];
     if (ds.colf==='name') c.name = t.value;
+    else if (ds.colf==='gel') c.gel = t.value;
     else { const v = t.value.trim(); if (ds.colf==='hex' || okHex(v)) { c.hex = v.toLowerCase(); c.source='manual'; const row=t.closest('tr'); if(ds.colf==='hex') row.querySelector('[data-colf=hextxt]').value=c.hex; else row.querySelector('[data-colf=hex]').value=c.hex; } } }
   else if (ds.szf){ show.sizes[+t.closest('[data-sz]').dataset.sz][ds.szf] = t.value; }
   else if (ds.cf){ show.characters.find(c=>c.id===t.closest('[data-ch]').dataset.ch)[ds.cf] = ds.cf==='character' ? t.value.toUpperCase() : t.value; }
@@ -1963,9 +2017,10 @@ main.addEventListener('change', e=>{
       view!=='cues' || ds.q==='bookmark' || ds.rto!==undefined || ds.q==='rehGiven');
     return;
   }
+  const gel = gelChange(t); if (gel) markDirty();
   if (ds.f && view==='cues'){ autoRefreshGrid(); refreshDerived(); }
   if (pending && pending.s !== snap()){ undo.push(pending); redo=[]; pending = mark(); renderTop(); }
-  if ((ds.colf || ds.fr!==undefined) && view==='setup'){ renderSoon(); return; }
+  if ((ds.colf || ds.fr!==undefined || gel) && view==='setup'){ renderSoon(); return; }
   if (ds.q==='scene' || ds.q==='rehNote' || ds.q==='callerNote' || ds.q==='lq' || ds.q==='label' || ds.p==='name' || ds.fr!==undefined || ds.p==='operator' || ds.p==='location' || ds.lst==='actions'){
     if (view==='cues') { renderSoon(); } }
 });
@@ -2049,7 +2104,7 @@ main.addEventListener('click', async e=>{
     case 'eiAddCh': { const v = main.querySelector('#eiAdd').value.trim(); if (!v) break; if (!EI.scan.patches.some(p=>p.chan===v)) EI.scan.patches.push({chan:v, pers:'', label:'(not in patch)', op:''}); EI.sel[v] = show.spots.find(p=>p.channel===v)?.id || 'new'; EI.parsed = null; render(); break; }
     case 'colAdd': mutate(()=>show.colors.push({name:'',hex:'',source:'manual'})); break;
     case 'colDel': mutate(()=>show.colors.splice(+b.closest('[data-col]').dataset.col,1)); break;
-    case 'colFill': mutate(()=>missingColors().forEach(name=>show.colors.push({name,hex:'',source:'manual'}))); break;
+    case 'colFill': mutate(()=>missingColors().forEach(name=>{ const c = {name,hex:'',source:'manual'}, g = Gels.find(name); if (g) gelColor(c, g); show.colors.push(c); })); break;
     case 'szAdd': mutate(()=>show.sizes.push({code:'',desc:''})); break;
     case 'szDel': mutate(()=>show.sizes.splice(+b.closest('[data-sz]').dataset.sz,1)); break;
     case 'chAdd': mutate(()=>show.characters.push({id:uid(),character:'',actor:'',costume:'',photo:''})); main.querySelector('tr[data-ch]:last-child [data-cf=character]')?.focus(); break;

@@ -51,6 +51,8 @@ Get it from [Releases](https://github.com/jeffadavis/spotONgo/releases/latest):
 - Scenes and songs: tick Song or Act break on a scene in Show setup to color its heading differently on the cue sheet and
   printed sheets. These come in from, and go back to, Spot On's SceneList file. Jump to scene scrolls the cue sheet to a scene's first cue
 - Eos import from ASCII (USITT) or CSV exports, with palette names and color swatches
+- Built-in Rosco and Lee gel list: type a gel number in a spot's color frames, perm color or the Colors table (`R02`, `r2`, `L201`,
+  `Lee 201`) or pick one by name, and its color and name fill in. Change either to anything you like
 - FileMaker Spot On import and export: open a show straight from its setup, characters and tracking FileMaker files
   (`.fmp12`), plus its SceneList file, or from File › Export Records exports (Merge `.mer`, Excel, or `.csv`). Export writes four Merge files
   that FileMaker's Import Records lines up by field name
@@ -83,6 +85,7 @@ version they already have. Updates never modify show files.
 | `src/operator.html` | iPad/iPhone operator screen, built into the helper |
 | `src/collab.js` | Shared-editing diff/merge core, pasted into the app and the helper (`node tests/collab.test.js` checks the copies match) |
 | `src/filemaker.js` | FileMaker Spot On reader (`.fmp12`, Merge, Excel, CSV) and Merge writer, pasted into the app (`node tests/filemaker.test.js` checks the copy matches; set `SPOTON_FMP` to a folder of real Spot On files to test those too) |
+| `src/gels.csv`, `src/gels.js` | Rosco and Lee gel numbers, names and colors, and the lookup pasted into the app (`node tests/gels.test.js` checks the copies match; after editing the CSV, `node tests/gels.test.js --write` updates them) |
 | `src/eos.js`, `src/eoscsv.js` | Eos ASCII and CSV parsers (also embedded in the app) |
 | `src/start/` | Start files and read-me for the download package |
 | `version.json` | What installs check for updates |
