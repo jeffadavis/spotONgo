@@ -49,8 +49,6 @@ const cellsBySpot = s => s.cues.map(q => s.spots.map(p => q.cells[p.id] || null)
      ['2.5', '2.1', 'SONG', '', '', [], false, false, ''], ['3', '3', 'SONG', '', '', [], false, true, 'Warn']]);
   assert.deepStrictEqual(cellsBySpot(back), cellsBySpot(s));
   assert.deepStrictEqual(back.scenes, ['PROLOGUE', 'SONG']);
-  assert.deepStrictEqual(back.songs, [], 'no quoted scene names, no songs');
-  assert(FileMaker.looksLikeSong('3 "LIGHT THE WAY"') && FileMaker.looksLikeSong('Act 1 \u201cTonight\u201d') && !FileMaker.looksLikeSong('2 THE SQUARE') && !FileMaker.looksLikeSong('Dream "sequence'), 'songs are scenes ending in a quoted title');
   assert(back.actions.includes('Fade Down') && back.sizes.some(z => z.code === 'HB'));
 
   // Spot On repeats a spot's character while it is up: it comes in carried (greyed), and goes back out filled in

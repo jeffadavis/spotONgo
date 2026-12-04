@@ -48,8 +48,7 @@ Get it from [Releases](https://github.com/jeffadavis/spotONgo/releases/latest):
 - Cue sheet with tracking for character, color, size and intensity per spot
 - Command line for fast cue entry with Eos keyboard habits (`A 75 I 3 W nell L DSR`). Press `~` to turn it on,
   `?` for the keys. Leave the action off and it is worked out from what changed (pick up, fade out, bump, swap, iris)
-- Scenes and songs: tick Song on a scene in Show setup to color it differently on the cue sheet and printed sheets
-  (scenes named in quotes are marked as songs on import). Jump to scene scrolls the cue sheet to a scene's first cue
+- Scenes and songs: tick Song on a scene in Show setup to color it differently on the cue sheet and printed sheets. Jump to scene scrolls the cue sheet to a scene's first cue
 - Eos import from ASCII (USITT) or CSV exports, with palette names and color swatches
 - FileMaker Spot On import and export: open a show straight from its setup, characters and tracking FileMaker files
   (`.fmp12`), or from File › Export Records exports (Merge `.mer`, Excel, or `.csv`). Export writes three Merge files

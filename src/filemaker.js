@@ -8,7 +8,6 @@ var FileMaker = (function(){
   var CELL = [['action','Action'],['character','Character'],['location','Location'],['frame','Frame'],['size','Size'],['time','Time'],['intensity','Intensity'],['note','Description']];
   var SHOW = [['title','Show Title'],['venue','Venue'],['ld','Lighting Designer'],['ald','Assistant LD'],['associateLd','Associate LD'],['programmer','Programmer'],['prodElec','Production Electrician'],['headFront','Head Front Lt'],['producer','Producer']];
   var SPOT = [['operator','Op Name'],['location','Location'],['type','Type'],['note','Note']];
-  function looksLikeSong(name){ return /["\u201c][^"\u201c\u201d]+["\u201d]\s*$/.test(String(name || '')); }   // ends in a quoted title
   /* Spot On's field order, as File › Export Records writes it with Export All (container fields are left out).
      Used for .csv and .tab exports, which carry no field names. */
   var ORDER = {
@@ -308,8 +307,7 @@ var FileMaker = (function(){
     if (!s.cues.length) s.cues.push(env.newCue());
     var add = function(list, v){ if (v && list.indexOf(v) < 0) list.push(v); };
     var scenes = []; s.cues.forEach(function(q){ add(scenes, q.scene); }); s.scenes = scenes;
-    // Spot On keeps no song flag; a scene named in quotes ("LIGHT THE WAY") is taken as a song
-    s.songs = scenes.filter(looksLikeSong);
+    s.songs = [];
     var lower = s.actions.map(function(a){ return a.toLowerCase(); });
     s.cues.forEach(function(q){ for (var id in q.cells){ var a = q.cells[id].action; if (a && lower.indexOf(a.toLowerCase()) < 0){ s.actions.push(a); lower.push(a.toLowerCase()); } } });
     var codes = s.sizes.map(function(z){ return z.code.toLowerCase(); });
@@ -364,5 +362,5 @@ var FileMaker = (function(){
     return {setup: mer(setupF, [su]), characters: mer(charF, chars), tracking: mer(trackF, rowsOut), dropped: Math.max(0, s.spots.length - SPOTS)};
   }
 
-  return {readFile: readFile, toShow: toShow, fromShow: fromShow, scsu: scsu, kindOf: kindOf, looksLikeSong: looksLikeSong, SPOTS: SPOTS};
+  return {readFile: readFile, toShow: toShow, fromShow: fromShow, scsu: scsu, kindOf: kindOf, SPOTS: SPOTS};
 })();
