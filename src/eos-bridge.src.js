@@ -209,7 +209,7 @@ server.on('upgrade', (req, sock) => {
   sock.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
   const local = isLocal(sock), ip = String(sock.remoteAddress || '').replace('::ffff:', ''); clients.add(sock); log(local ? 'App connected' : `Screen connected (${ip})`);
   const me = {id: crypto.randomBytes(4).toString('hex'), local: local, ip: local ? 'this computer' : ip, role: local ? 'host' : 'viewer', collab: false}; meta.set(sock, me);
-  wsSend(sock, JSON.stringify({type: 'status', eos: eosUp, host: EOS_HOST, port: EOS_PORT}));
+  wsSend(sock, JSON.stringify({type: 'status', eos: eosUp, host: EOS_HOST, port: EOS_PORT, ips: lanIps()}));
   for (const m of [lastShow, lastActive, lastPending]) if (m) wsSend(sock, m);
   let buf = Buffer.alloc(0), frag = null, fragOp = 0, fragLen = 0;   // browsers send big messages in pieces; frag collects them
   sock.on('data', d => { buf = Buffer.concat([buf, d]);
@@ -254,7 +254,8 @@ server.on('error', e => { if (e.code === 'EADDRINUSE'){ log(`The bridge is alrea
 let eos = null, eosUp = false, pingT = null;
 function sendEos(address, list){ if (eos && eosUp) eos.write(slipEncode(oscEncode(address, list))); }
 let gen = 0, retryT = null;
-const status = () => broadcast({type: 'status', eos: eosUp, host: EOS_HOST, port: EOS_PORT});
+const status = () => broadcast({type: 'status', eos: eosUp, host: EOS_HOST, port: EOS_PORT, ips: lanIps()});
+function lanIps(){ if (LOCAL_ONLY) return []; try { return [].concat.apply([], Object.values(os.networkInterfaces())).filter(n => n && n.family === 'IPv4' && !n.internal).map(n => n.address); } catch (e){ return []; } }
 function connectEos(){
   const my = ++gen; clearTimeout(retryT); clearInterval(pingT);
   if (eos){ try { eos.removeAllListeners(); eos.on('error', () => {}); eos.destroy(); } catch (e) {} eos = null; }

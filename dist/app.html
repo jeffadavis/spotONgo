@@ -84,7 +84,41 @@ tr.cue.sel td{background:var(--accSoft)}
 tr.cue.live-a td.num,tr.cue.live-a td.lq{background:#1f9d55;color:#fff}tr.cue.live-a td.lq input{color:#fff}
 tr.cue.live-p td.num{box-shadow:inset 0 0 0 3px var(--acc)}
 .livest{font-size:13px;color:var(--mute)}.livest.ok{color:#1f9d55;font-weight:600}.livest.warn{color:#c77700}
-.chip[data-act=liveToggle][aria-pressed=true],.chip[data-act=shareToggle][aria-pressed=true]{background:#1f9d55;color:#fff;border-color:#1f9d55;opacity:1;text-decoration:none}
+/* connection pill (top right) and its panel: Follow Eos, Share, Join host */
+:root{--ok:#1f9d55;--warn:#c77700;--okSoft:light-dark(#e2f5ea,#123222);--warnSoft:light-dark(#fdf0dc,#3a2a10)}
+@supports not (color: light-dark(#000,#fff)){:root{--okSoft:#e2f5ea;--warnSoft:#fdf0dc}@media (prefers-color-scheme:dark){:root{--okSoft:#123222;--warnSoft:#3a2a10}}}
+:root[data-theme=light]{--okSoft:#e2f5ea;--warnSoft:#fdf0dc}:root[data-theme=dark]{--okSoft:#123222;--warnSoft:#3a2a10}
+.connwrap{position:relative}
+.conn{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:5px 12px 5px 10px;min-height:34px;font-size:14px;font-weight:600;background:var(--field);white-space:nowrap;max-width:46vw}
+.conn .lbl{overflow:hidden;text-overflow:ellipsis}.conn .car{opacity:.6;font-size:11px}
+.conn .sep{display:inline-block;width:1px;height:14px;background:var(--line);vertical-align:-2px;margin:0 6px}
+.conn[data-tone=ok]{background:var(--okSoft);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.conn[data-tone=warn]{background:var(--warnSoft);border-color:color-mix(in srgb,var(--warn) 50%,transparent)}
+.conn[data-tone=cli]{background:var(--accSoft);border-color:color-mix(in srgb,var(--acc) 45%,transparent)}
+.conn[data-tone=off]{color:var(--mute);font-weight:500}
+.conn .dot{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none;opacity:.7}
+.conn .dot.ok{background:var(--ok);opacity:1;animation:connPulse 1.6s ease-out infinite}.conn .dot.warn{background:var(--warn);opacity:1}.conn .dot.cli{background:var(--acc);opacity:1}
+@keyframes connPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 55%,transparent)}100%{box-shadow:0 0 0 7px transparent}}
+@media (prefers-reduced-motion:reduce){.conn .dot.ok{animation:none}}
+.connpop{position:absolute;right:0;top:calc(100% + 8px);width:400px;max-width:calc(100vw - 20px);max-height:calc(100vh - 80px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:6px 0;z-index:40}
+.connpop[hidden]{display:none}
+.connpop .tgrow{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:6px;padding:6px 12px 10px}
+.connpop .tg{display:flex;align-items:center;gap:7px;padding:6px;border:1px solid var(--line);border-radius:999px;font-size:13.5px;font-weight:600;cursor:pointer;background:var(--field);white-space:nowrap;min-height:0}
+.connpop .tg[aria-checked=true]{border-color:color-mix(in srgb,var(--ok) 50%,transparent);background:var(--okSoft)}
+.connpop .tg:disabled{opacity:.45;cursor:not-allowed}
+.connpop .sw{position:relative;width:32px;height:18px;border-radius:9px;background:var(--line);flex:none}
+.connpop .sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:left .15s}
+.connpop .tg[aria-checked=true] .sw{background:var(--ok)}.connpop .tg[aria-checked=true] .sw::after{left:16px}
+.connpop .sec{padding:12px 16px;display:grid;gap:9px;border-top:1px solid var(--line)}
+.connpop h5{margin:0;font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:var(--mute)}
+.connpop .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.connpop .sec button{min-height:32px;padding:4px 11px;font-size:14px}
+.connpop .st{font-size:14px}.connpop .st.ok{color:var(--ok);font-weight:600}.connpop .st.warn{color:var(--warn);font-weight:600}.connpop .st.cli{color:var(--acc);font-weight:600}
+.connpop .addr{display:grid;gap:4px;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.connpop .addr code{font:600 14px ui-monospace,"SF Mono",Menlo,Consolas,monospace;user-select:all}
+.connpop .addr .row{justify-content:space-between;flex-wrap:nowrap}
+.connpop .peers{font-size:13px;color:var(--mute);margin:0;padding-left:18px}
+.connpop .foot{padding:8px 16px 6px;font-size:12.5px;color:var(--mute);border-top:1px solid var(--line)}
 tr.cue.sel td.cell .blk{background:var(--panel)}
 .marks{display:flex;justify-content:center;gap:3px;margin-top:4px}
 .grid td.num{cursor:grab;user-select:none}
@@ -291,6 +325,7 @@ body.viewer td.num{cursor:default}
   <div class="brand"><svg width="30" height="30" viewBox="6 0 94 98" aria-hidden="true"><defs><linearGradient id="brandBeam" x1="1" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#bcd9ff"/><stop offset=".5" stop-color="#2f86ff" stop-opacity=".75"/><stop offset="1" stop-color="#2f86ff" stop-opacity=".3"/></linearGradient><linearGradient id="brandPool" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f86ff"/><stop offset="1" stop-color="#0a5ce0"/></linearGradient><clipPath id="brandClip"><rect width="100" height="88"/></clipPath></defs><path d="M90 4L97 11L82 86L14 86Z" fill="url(#brandBeam)"/><ellipse cx="48" cy="86" rx="35" ry="9" fill="url(#brandPool)"/><g clip-path="url(#brandClip)"><circle cx="48" cy="48" r="12.5" fill="var(--mute)"/><path d="M23 104C23 74 37 64 48 64S73 74 73 104Z" fill="var(--mute)"/></g></svg><span class="bn">spot<b>ON</b><i>go</i></span></div>
   <div class="fname" id="fname"></div>
   <div class="sp"></div>
+  <div class="connwrap" id="connwrap"><button class="conn" id="conn" aria-haspopup="dialog" aria-expanded="false" aria-controls="connpop" title="Follow Eos, share this show, or join a show on another computer"></button><div class="connpop" id="connpop" role="dialog" aria-label="Connections" hidden></div></div>
   <button id="bTheme" class="ghost"></button>
   <button id="bViewer" class="ghost" title="Read-only view for the spot caller: follows Eos and still feeds the iPads">Viewer</button>
   <button id="bNew">New</button>
@@ -331,7 +366,7 @@ body.viewer td.num{cursor:default}
 <script>
 {
 const FORMAT_VERSION = 2;
-const APP_VERSION = '0.6.0';
+const APP_VERSION = '0.7.0';
 const EXT = '.spoton';
 const DEFAULT_ACTIONS = ['Pick Up','Fade Out','Fade Up','Fade Down','Fade in Place','Bump Up','Bump Out','Swap to','Slide to','Stay with','Iris In','Iris Out','Iris/Fade Up','Iris/Fade Dn','Iris/Fade Out','Iris/Bump Dn','Iris to Include','Iris to Both','Up & Out','Dump & Restore','Crossfade Up','Crossfade Dn','Bump Color','Roll Color','Change Color','Ballyhoo','Dip','Bump Dn','Dip Out and Up'];
 const DEFAULT_SIZES = [['Head','Face only'],['H&S','Head & shoulders'],['HB','Half body, bottom of spot at waist'],['3/4','Bottom of spot at knees'],['FB','Full body, include feet'],['Both','Include both performers']].map(([code,desc])=>({code,desc}));
@@ -419,7 +454,8 @@ function sampleShow(){
 }
 
 /* ---------- state ---------- */
-let VIEWER = /[?#&]viewer\b/.test(location.search+location.hash) || /\/viewer\/?$/.test(location.pathname);
+const VIEWER_URL = /[?#&]viewer\b/.test(location.search+location.hash) || /\/viewer\/?$/.test(location.pathname);
+let VIEWER = VIEWER_URL;
 let show = blankShow(), fileName = 'Not saved yet', fileHandle = null, dirty = false, readOnly = false, isSample = false;
 let view = 'cues', selCue = show.cues[0].id, hidden = new Set(), printSel = null, printMode = 'each', printOnOff = false, printLayout = 'modern';
 let undo = [], redo = [], pending = null, photoFor = null, downloads = null, recTimer = null;
@@ -565,8 +601,7 @@ function cueView(){
   const sel = show.cues.find(q=>q.id===selCue);
   return `<div class="cueview">${datalists()}<div class="gridcol">
     <div class="cuetools"><span class="hint">Spots:</span>${show.spots.map(p=>`<button class="chip" data-tog="${p.id}" aria-pressed="${!hidden.has(p.id)}">${esc(p.name)}</button>`).join('')}
-      <span class="sp"></span><button class="chip" data-act="liveToggle" aria-pressed="${LIVE.on}" title="Needs eos-bridge.js running on this computer">Follow Eos</button><span id="liveSt" class="livest"></span><button class="chip" data-act="liveHost" hidden title="The Eos console this computer follows">Console</button><button class="chip" data-act="shareToggle" aria-pressed="false" hidden title="Let other computers on the network view and edit this show (needs the helper running on this computer)">Share</button><button class="chip" data-act="shareJoin" hidden title="Work on the show shared by another computer running the helper">Join host</button><span id="shareSt" class="livest ok"></span><button class="chip" data-act="sharePin" hidden title="PIN other computers need before they can edit">Edit PIN</button>
-      ${LIVE.on?`<label class="checks hint"><input type="checkbox" id="liveFollow" ${LIVE.follow?'checked':''}> Auto-scroll</label>${remoteClient()?'':'<button class="chip" data-act="livePull">Pull cues from Eos</button>'}`:''}
+      <span class="sp"></span>
       ${(()=>{ const ss = sceneStarts(); return ss.length ? `<select id="jumpSc" style="max-width:220px" aria-label="Jump to scene" title="Scroll to the start of a scene or song"><option value="">Jump to scene…</option>${ss.map(s=>`<option value="${s.id}">${isSong(s.scene)?'♪ ':''}${esc(s.scene)}</option>`).join('')}</select>` : ''; })()}
       <label class="hint" for="jump">Jump to LQ</label><input id="jump" style="width:90px" placeholder="e.g. 17">
       <button data-act="add">+ Cue after selected</button></div>
@@ -606,17 +641,83 @@ function liveMark(){
     if (k==='active' && LIVE.follow && view==='cues' && !main.contains(document.activeElement) ) tr.scrollIntoView({block:'center', behavior:'smooth'}); }
   liveStatus();
 }
-function liveStatus(){ const el = main.querySelector('#liveSt'); if (!el) return;
-  el.textContent = !LIVE.on ? '' : !LIVE.ws || LIVE.ws.readyState!==1 ? 'Helper not running. Double-click Start Followspot.' : !LIVE.eos ? (LIVE.host ? 'Console not answering' : 'Console IP not set') :
-    `Live${LIVE.active ? ' · Q '+LIVE.active.num : ''}${LIVE.active && !liveFind(LIVE.active.list, LIVE.active.num) ? ' (not on sheet)' : ''}${LIVE.pending ? ' · next '+LIVE.pending.num : ''}`;
-  el.className = 'livest ' + (LIVE.on && LIVE.eos ? 'ok' : LIVE.on ? 'warn' : '');
-  const b = main.querySelector('[data-act=liveToggle]'); if (b) b.setAttribute('aria-pressed', LIVE.on);
-  const hb = main.querySelector('[data-act=liveHost]'); if (hb){ const ok = LIVE.on && LIVE.ws?.readyState===1 && !remoteClient(); hb.hidden = !ok; hb.textContent = LIVE.host ? 'Console '+LIVE.host : 'Set console IP'; }
-  const ss = main.querySelector('#shareSt'); if (ss){ ss.textContent = shareStatus() || (LIVE.share && !LIVE.on && (!LIVE.ws || LIVE.ws.readyState!==1) ? (remoteClient() ? 'Host not answering' : 'Helper not running. Double-click Start spotONgo.') : ''); ss.title = COLLAB.peers.map(p=>`${p.ip}: ${p.role}`).join('\n'); }
-  const pb = main.querySelector('[data-act=sharePin]'); if (pb){ pb.hidden = !(collabUp() && COLLAB.role==='host'); pb.textContent = COLLAB.pinReq ? 'Edit PIN on' : 'Edit PIN'; }
-  const sb = main.querySelector('[data-act=shareToggle]'); if (sb){ sb.hidden = SERVED || remoteClient(); sb.setAttribute('aria-pressed', LIVE.share || collabUp()); }
-  const jb = main.querySelector('[data-act=shareJoin]'); if (jb){ jb.hidden = SERVED; jb.textContent = remoteClient() ? 'Host '+LIVE.server.replace(/:\d+$/,'') : 'Join host'; }
+/* Connection pill in the top bar and its panel. liveStatus() runs on every helper, Eos and sharing change. */
+const CONN = {open:false, joining:false};
+function liveStatus(){ connRender(); }
+function connState(){
+  const up = LIVE.ws?.readyState===1, client = remoteClient(), hostShare = !client && (LIVE.share || collabUp());
+  let eos = null;
+  if (LIVE.on){
+    if (!up) eos = {tone:'warn', short:'Eos: helper not running', long: client ? 'Host not answering' : 'Helper not running. Double-click Start spotONgo.'};
+    else if (!LIVE.eos) eos = {tone:'warn', short: LIVE.host ? 'Eos: console not answering' : 'Eos: console IP not set', long: LIVE.host ? `Console ${LIVE.host} is not answering. Check the network, the IP and OSC on the console.` : 'Set the console IP to follow Eos.'};
+    else { const a = LIVE.active, off = a && !liveFind(a.list, a.num);
+      eos = {tone:'ok', short: a ? 'Eos Q '+a.num : 'Eos live', long: `Live${a ? ' · Q '+a.num : ''}${off ? ' (not on sheet)' : ''}${LIVE.pending ? ' · next '+LIVE.pending.num : ''}`}; }
+  }
+  let share = null;
+  if (hostShare){ const n = collabUp() ? othersOn() : 0;
+    share = !up ? {tone:'warn', short:'Sharing: helper not running', long:'Helper not running. Double-click Start spotONgo.'}
+      : {tone:'ok', short: n ? `Sharing · ${n} screen${n>1?'s':''}` : 'Sharing on', long: shareStatus() || 'Sharing on'}; }
+  const join = client ? {tone: up ? 'cli' : 'warn', short: (up ? 'Joined ' : 'Host not answering: ') + LIVE.server.replace(/:\d+$/,''), long: up ? (shareStatus() || 'Connected to host') : 'Host not answering'} : null;
+  return {up, client, hostShare, eos, share, join};
 }
+function connRender(){
+  const b = $('#conn'), pop = $('#connpop'); if (!b) return;
+  const c = connState(), parts = [c.join, c.eos, c.share].filter(Boolean), tones = parts.map(p=>p.tone);
+  const tone = tones.includes('warn') ? 'warn' : tones.includes('cli') ? 'cli' : tones.includes('ok') ? 'ok' : 'off';
+  b.dataset.tone = tone; b.setAttribute('aria-expanded', CONN.open);
+  b.innerHTML = `<span class="dot ${tone==='off'?'':tone}"></span><span class="lbl">${parts.length ? parts.map(p=>esc(p.short)).join('<span class="sep"></span>') : 'Not connected'}</span><span class="car" aria-hidden="true">▾</span>`;
+  pop.hidden = !CONN.open; if (!CONN.open) return;
+  if (CONN.joining && document.activeElement?.id==='connHost') return;   // don't wipe an address being typed
+  const tg = (act, label, on, dis) => `<button class="tg" role="switch" data-act="${act}" aria-checked="${!!on}" ${dis?'disabled':''}><span class="sw"></span>${label}</button>`;
+  let h = `<div class="tgrow">${tg('liveToggle','Follow Eos',LIVE.on)}${SERVED ? '' : tg('shareToggle','Share',c.hostShare,c.client||CONN.joining)}${SERVED ? '' : tg('joinToggle','Join host',c.client||CONN.joining,c.hostShare)}</div>`;
+  if (c.eos) h += `<div class="sec"><h5>Eos</h5><div class="st ${c.eos.tone}">${esc(c.eos.long)}</div>
+    <div class="row">${c.client ? '<span class="hint">Following the host\'s console</span>' : `${c.up ? `<button data-act="liveHost">${LIVE.host ? 'Console '+esc(LIVE.host) : 'Set console IP'}</button>` : ''}${VIEWER ? '' : '<button data-act="livePull">Pull cues from Eos</button>'}`}</div>
+    <label class="checks"><input type="checkbox" id="liveFollow" ${LIVE.follow?'checked':''}> Auto-scroll to the live cue</label></div>`;
+  if (c.share){ const ips = c.up ? (LIVE.ips||[]) : [], port = LIVE.port;
+    h += `<div class="sec"><h5>Sharing</h5><div class="st ${c.share.tone}">${esc(c.share.long)}</div>
+    ${ips.length ? ips.map(ip=>`<div class="addr"><div class="row"><span class="hint">Cue sheet on other computers</span><button data-act="connCopy" data-u="http://${esc(ip)}:${port}/app">Copy</button></div><code>http://${esc(ip)}:${port}/app</code><div class="row"><span class="hint">Operator screens (phones, iPads)</span><button data-act="connCopy" data-u="http://${esc(ip)}:${port}/">Copy</button></div><code>http://${esc(ip)}:${port}/</code></div>`).join('')
+      : c.up ? '<div class="hint">Other computers open the address shown in the helper window.</div>' : ''}
+    ${collabUp() && COLLAB.role==='host' ? `<div class="row"><button data-act="sharePin">${COLLAB.pinReq ? 'Edit PIN on' : 'Edit PIN'}</button></div>` : ''}
+    ${COLLAB.peers.filter(p=>p.id!==COLLAB.id).length ? `<ul class="peers">${COLLAB.peers.filter(p=>p.id!==COLLAB.id).map(p=>`<li>${esc(p.ip)} · ${esc(p.role)}</li>`).join('')}</ul>` : ''}</div>`; }
+  if (c.join) h += `<div class="sec"><h5>Joined a host</h5><div class="st ${c.join.tone}">${esc(c.join.long)}</div><div class="row">${VIEWER && COLLAB.base ? '<button data-act="connEdit">Ask to edit</button>' : ''}<button data-act="joinLeave">Leave host</button></div></div>`;
+  else if (CONN.joining) h += `<div class="sec"><h5>Join a host</h5><div class="hint">Work on a show shared by another computer running the helper.</div><div class="row"><input id="connHost" placeholder="192.168.1.20" style="width:170px" value="${esc(LIVE.server.replace(/:\d+$/,''))}" aria-label="Host address"><button class="pri" data-act="joinGo">Join</button></div></div>`;
+  if (!parts.length && !CONN.joining) h += `<div class="sec"><div class="hint">Follow Eos highlights the live cue. Share lets iPads and other computers open this show. Join host works on a show shared by another computer.</div></div>`;
+  if (!SERVED) h += `<div class="foot">Uses the helper on this computer (Start spotONgo).</div>`;
+  pop.innerHTML = h;
+}
+function connOpen(on){ CONN.open = on; if (!on) CONN.joining = false; connRender(); }
+function collabLeave(){
+  LIVE.server = ''; try { localStorage.removeItem('spotongo.host'); } catch {}
+  COLLAB.key = ''; COLLAB.base = null; COLLAB.role = null; COLLAB.peers = []; VIEWER = VIEWER_URL;
+  LIVE.ws?.close(); LIVE.ws = null; LIVE.share = false; if (wantConn()) liveConnect();
+  toast('Left the host. The show stays open here; save it to keep a copy.'); render();
+}
+function connAct(act, b){
+  if (act==='liveToggle'){ LIVE.on = !LIVE.on; LIVE.active=LIVE.pending=null;
+    if (LIVE.on){ if (LIVE.ws?.readyState===1 && LIVE.host==='' && !remoteClient()) setTimeout(liveSetHost, 50); liveConnect(); } else if (!wantConn()){ LIVE.ws?.close(); LIVE.ws=null; }
+    render(); return true; }
+  if (act==='shareToggle'){ LIVE.share = !LIVE.share;
+    if (LIVE.share){ liveConnect(); toast('Sharing: other computers can open this show from the addresses here.'); }
+    else if (!wantConn()){ LIVE.ws?.close(); LIVE.ws=null; COLLAB.base=null; COLLAB.peers=[]; COLLAB.key=''; }
+    else toast('Still shared while Follow Eos is on, because both use the helper.');
+    render(); return true; }
+  if (act==='joinToggle'){ if (remoteClient()) collabLeave(); else { CONN.joining = !CONN.joining; connRender(); if (CONN.joining) $('#connHost')?.focus(); } return true; }
+  if (act==='joinGo'){ collabJoinTo($('#connHost')?.value || ''); return true; }
+  if (act==='joinLeave'){ collabLeave(); return true; }
+  if (act==='connEdit'){ collabRequestEdit(); return true; }
+  if (act==='connCopy'){ const u = b?.dataset.u || ''; (navigator.clipboard?.writeText(u) || Promise.reject()).then(()=>toast('Address copied'), ()=>toast(u)); return true; }
+  if (act==='liveHost'){ liveSetHost(); return true; }
+  if (act==='livePull'){ livePull(); return true; }
+  if (act==='shareJoin'){ collabJoin(); return true; }
+  if (act==='sharePin'){ collabSetPin(); return true; }
+  return false;
+}
+$('#conn').addEventListener('click', e=>{ e.stopPropagation(); connOpen(!CONN.open); });
+$('#connpop').addEventListener('click', e=>{ e.stopPropagation(); const b = e.target.closest('[data-act]'); if (b && !b.disabled) connAct(b.dataset.act, b); });
+$('#connpop').addEventListener('change', e=>{ if (e.target.id==='liveFollow') LIVE.follow = e.target.checked; });
+$('#connpop').addEventListener('keydown', e=>{ if (e.key==='Enter' && e.target.id==='connHost'){ e.preventDefault(); connAct('joinGo'); } });
+document.addEventListener('click', e=>{ if (CONN.open && !e.target.closest?.('#connwrap') && e.target.isConnected) connOpen(false); });
+document.addEventListener('keydown', e=>{ if (e.key==='Escape' && CONN.open){ connOpen(false); $('#conn').focus(); } });
 async function liveSetHost(){
   if (!LIVE.ws || LIVE.ws.readyState!==1){ toast('Turn on Follow Eos first.'); return; }
   const v = await askText('Eos console IP address (for Nomad on this computer use 127.0.0.1):', LIVE.host || '', 'Connect'); if (v == null) return;
@@ -632,7 +733,7 @@ function liveConnect(){
   ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; }
     if (LIVE.ws !== ws) return;
     if (/^(welcome|peers|doc|ops)$/.test(m.type)){ collabMessage(m); return; }
-    if (m.type==='status'){ LIVE.eos = !!m.eos; LIVE.host = m.host ?? null; liveStatus();
+    if (m.type==='status'){ LIVE.eos = !!m.eos; LIVE.host = m.host ?? null; if (Array.isArray(m.ips)) LIVE.ips = m.ips; liveStatus();
       if (m.host === '' && !LIVE.asked && LIVE.on && !remoteClient()){ LIVE.asked = true; setTimeout(liveSetHost, 50); } return; }
     if (m.type!=='osc' || !LIVE.on) return; const a = m.address; let r;
     if ((r = /^\/eos\/out\/active\/cue\/([^/]+)\/([^/]+)$/.exec(a))){ LIVE.active = {list:r[1], num:r[2]}; liveMark(); }
@@ -811,8 +912,12 @@ async function collabSetPin(){
 }
 async function collabJoin(){
   const v = await askText('Host address to join (the computer running the helper), for example 192.168.1.20. Leave blank to use this computer:', LIVE.server && remoteClient() ? LIVE.server : '', 'Join'); if (v==null) return;
-  let h = v.trim().replace(/^\w+:\/\//,'').replace(/\/.*$/,''); if (h && !/^[\w.\-\[\]:]+$/.test(h)){ toast('That does not look like an address.'); return; }
+  collabJoinTo(v);
+}
+function collabJoinTo(v){
+  let h = String(v).trim().replace(/^\w+:\/\//,'').replace(/\/.*$/,''); if (h && !/^[\w.\-\[\]:]+$/.test(h)){ toast('That does not look like an address.'); return; }
   if (h && !/:\d+$/.test(h)) h += ':'+LIVE.port;
+  CONN.joining = false;
   LIVE.server = h; try { h ? localStorage.setItem('spotongo.host', h) : localStorage.removeItem('spotongo.host'); } catch {}
   COLLAB.key = ''; COLLAB.base = null; COLLAB.role = null; COLLAB.peers = [];
   LIVE.ws?.close(); LIVE.ws = null; LIVE.share = true; liveConnect(); render();
@@ -1995,7 +2100,6 @@ main.addEventListener('change', e=>{
   if (t.id==='nf'){ noteFilter = t.value; render(); return; }
   if (t.id==='pmode'){ printMode = t.value; render(); return; }
   if (t.id==='ponoff'){ printOnOff = t.checked; render(); return; }
-  if (t.id==='liveFollow'){ LIVE.follow = t.checked; return; }
   if (t.id==='playout'){ printLayout = t.value; render(); return; }
   if (ds.eich!==undefined){ if (t.value) EI.sel[ds.eich] = t.value; else delete EI.sel[ds.eich]; EI.parsed && (EI.parsed = null); render(); return; }
   if (t.id==='eiList'){ EI.list = t.value; render(); return; }
@@ -2060,17 +2164,7 @@ main.addEventListener('click', async e=>{
   if (act==='dlSheet'){ const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(show.meta.title)} spot sheets</title><style>body{margin:0}${sheetCSS()}${pageCSS()}@media screen{.sheet{max-width:10.5in;margin:20px auto}}</style></head><body>${sheetsHTML()}</body></html>`;
     saveDownload((show.meta.title||'Show').replace(/[\\/:*?"<>|]+/g,'')+' spot sheets.html', html, 'text/html'); return; }
   if (act==='goto'){ selCue = cueOf(b).id; view='cues'; render(); main.querySelector(`tr.cue[data-c="${selCue}"]`)?.scrollIntoView({block:'center'}); return; }
-  if (act==='liveToggle'){ LIVE.on = !LIVE.on; LIVE.active=LIVE.pending=null;
-    if (LIVE.on){ if (LIVE.ws?.readyState===1 && LIVE.host==='' && !remoteClient()) setTimeout(liveSetHost, 50); liveConnect(); } else if (!wantConn()){ LIVE.ws?.close(); LIVE.ws=null; }
-    render(); return; }
-  if (act==='shareToggle'){ LIVE.share = !LIVE.share;
-    if (LIVE.share){ liveConnect(); toast('Sharing: other computers can open this show from the address in the helper window.'); }
-    else if (!wantConn()){ LIVE.ws?.close(); LIVE.ws=null; COLLAB.base=null; COLLAB.peers=[]; COLLAB.key=''; }
-    else toast('Still shared while Follow Eos is on, because both use the helper.');
-    render(); return; }
-  if (act==='liveHost'){ liveSetHost(); return; }
-  if (act==='shareJoin'){ collabJoin(); return; }
-  if (act==='sharePin'){ collabSetPin(); return; }
+  if (connAct(act)) return;
   if (readOnly || VIEWER){ if (!VIEWER) toast('Read-only'); return; }
   const qi = show.cues.findIndex(q=>q.id===selCue);
   const spId = b.closest('[data-sp]')?.dataset.sp, sp = show.spots.find(p=>p.id===spId);
