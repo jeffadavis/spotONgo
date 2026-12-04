@@ -1,6 +1,6 @@
 # spotONgo
 
-Followspot tracking sheets for ETC Eos productions, by Davis Entertainment, LLC.
+Followspot tracking documentation with EOS integration, by Davis Entertainment, LLC.
 Based on the FileMaker solution by Cory Pattak.
 
 spotONgo runs in a web browser with no installs. Show files (`.spoton`) live wherever you keep them,
